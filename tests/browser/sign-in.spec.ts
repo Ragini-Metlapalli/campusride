@@ -1,0 +1,123 @@
+import { chromium, expect, test } from "@playwright/test";
+import { settings } from "@/settings";
+import { person } from "../steps/people";
+import { signIn, signOut } from "../steps/sign-in";
+
+const priya = person("Priya");
+const profile = { name: "Your profile" };
+
+test("TEST-1: still signed in after closing the browser, until signing out", async ({ baseURL }, testInfo) => {
+  // A browser that keeps its data in a folder, like the one people use every day.
+  const folder = testInfo.outputPath("browser");
+  const openBrowser = () => chromium.launchPersistentContext(folder, { baseURL });
+
+  let browser = await openBrowser();
+  let page = browser.pages()[0]!;
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await signIn(page, priya);
+  await expect(page.getByRole("heading", profile)).toBeVisible();
+  await browser.close();
+
+  browser = await openBrowser();
+  page = browser.pages()[0]!;
+  await page.goto("/");
+  await expect(page.getByRole("heading", profile)).toBeVisible();
+  await expect(page.getByText(priya.email)).toBeVisible();
+
+  await signOut(page);
+  await page.goto("/profile");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await browser.close();
+});
+
+test("TEST-2: a wrong password and an unknown address look the same, and the form keeps what was typed", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  const message = page.getByText("Incorrect email or password. Please try again.");
+
+  await signIn(page, { email: priya.email, password: "not-the-password" });
+  await expect(message).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue(priya.email);
+  await expect(page.getByLabel("Password")).toHaveValue("not-the-password");
+
+  await signIn(page, { email: "nobody@campusride.example", password: priya.password });
+  await expect(message).toBeVisible();
+  await expect(page).toHaveURL("/sign-in");
+});
+
+test.describe("from an address of its own", () => {
+  // Otherwise the attempts of this test would block the others.
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "203.0.113.7" } });
+
+  test("TEST-2: after too many attempts, the message says when to try again", async ({ page, request }) => {
+    for (let count = 1; count <= settings.signIn.attemptsPerMinute; count++) {
+      const response = await request.post("/api/auth/sign-in/email", {
+        data: { email: priya.email, password: "not-the-password" },
+      });
+      expect(response.status(), `attempt ${count}`).toBe(401);
+    }
+    await page.goto("/sign-in");
+    await signIn(page, priya);
+    await expect(page.getByText(/^Too many attempts\. Please try again in [1-5]?\d seconds\.$/)).toBeVisible();
+    await expect(page).toHaveURL("/sign-in");
+  });
+});
+
+test("TEST-3: a page opened while signed out appears after signing in", async ({ page }) => {
+  await page.goto("/profile?from=a%20link");
+  await expect(page.getByText("Please sign in to continue.")).toBeVisible();
+  await signIn(page, priya);
+  await expect(page.getByRole("heading", profile)).toBeVisible();
+  const { pathname, searchParams } = new URL(page.url());
+  expect({ pathname, from: searchParams.get("from") }).toEqual({ pathname: "/profile", from: "a link" });
+});
+
+test("TEST-3: the API refuses signed-out visitors", async ({ request }) => {
+  const response = await request.get("/api/profile");
+  expect(response.status()).toBe(401);
+  expect(await response.json()).toEqual({ message: "You’re signed out. Please sign in and try again." });
+});
+
+test("a link to the sign-in page cannot lead on to another website", async ({ page }) => {
+  await page.goto("/sign-in?next=//evil.example/profile");
+  await signIn(page, priya);
+  await expect(page.getByRole("heading", profile)).toBeVisible();
+  await expect(page).toHaveURL("/profile");
+});
+
+test("signing out in one tab also ends it in the others, and Back shows nothing private", async ({ context, page }) => {
+  await page.goto("/sign-in");
+  await signIn(page, priya);
+  await expect(page.getByRole("heading", profile)).toBeVisible();
+  const otherTab = await context.newPage();
+  await otherTab.goto("/not-a-page");
+
+  await signOut(page);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByText(priya.email)).toBeHidden();
+
+  await otherTab.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(otherTab.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(otherTab).toHaveURL("/sign-in?next=%2Fprofile");
+});
+
+test("without a connection, the form and the sign-out button say what to do", async ({ context, page }) => {
+  await page.goto("/sign-in");
+  await context.setOffline(true);
+  await signIn(page, priya);
+  await expect(page.getByText("We can’t connect right now. Check your internet connection and try again.")).toBeVisible();
+  await expect(page.getByLabel("Password")).toHaveValue(priya.password);
+
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", profile)).toBeVisible();
+
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("We couldn’t sign you out. Check your connection and try again.")).toBeVisible();
+  await context.setOffline(false);
+  await signOut(page);
+});
