@@ -1,0 +1,257 @@
+# Test Plan
+
+This document lists test scenarios and edge cases with their expected results, and records the actual results of the tests that have been run. Problems that remain unresolved after testing belong in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## How to read this
+
+- **Rule** tests run against a separate PostgreSQL in Docker, never against a live database.
+- **Browser** tests act as real people in a browser, on a local copy, signed in with the dummy accounts.
+- **Phone** tests are done by hand in a phone's browser, on the deployed site.
+- **Phase** refers to [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). A test with several phases covers something that grows, and each phase runs its own part.
+- **Result** is "Not run", or the outcome with its date, how it was run, and what was seen.
+
+After every test with simultaneous actions, the number of seats taken must equal the number of confirmed members.
+
+## Scenarios
+
+### Signing in and profile
+
+Covers [REQ-1](PRODUCT_REQUIREMENTS.md#req-1-signing-in) and [REQ-2](PRODUCT_REQUIREMENTS.md#req-2-profile).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-1 | A dummy student signs in, closes the browser, comes back, and then signs out | Still signed in after coming back, with the same profile. After signing out, they have to sign in again | Browser | 1 | Not run |
+| TEST-2 | Sign in with a wrong password, then with an unknown email address, then keep trying | Both are refused with the same message. After the limit, attempts are blocked, and the message says when to try again | Rule, browser | 1 | Not run |
+| TEST-3 | Open a page, and call the API, while signed out | The page sends them to sign in, and then on to where they wanted to go. The API refuses. No data is returned | Rule, browser | 1 | Not run |
+| TEST-4 | Try to register a new account through the API | Refused. No account is created | Rule | 1 | Not run |
+| TEST-5 | Check every phone number in the demo data | None of them can be a real Indian mobile number | Rule | 1 | Not run |
+| TEST-6 | A dummy account tries to change its profile | The page offers no way to do it, and the API refuses | Rule, browser | 1 | Not run |
+| TEST-7 | Run the demo data script twice, and then against a database without the demo mark | The first two runs give the same data, and the mark is still there. The third refuses and changes nothing | Rule | 1 | Not run |
+
+### Real students
+
+Covers [REQ-1](PRODUCT_REQUIREMENTS.md#req-1-signing-in) and [REQ-2](PRODUCT_REQUIREMENTS.md#req-2-profile). Waits for [DEC-16](DECISIONS.md#dec-16-a-separate-copy-for-real-students), which is not approved yet.
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-8 | On the copy for real students, sign in with Google and the access code, sign in again, and try a dummy account | The first works. The code is asked for only once. The dummy account does not exist there | Phone | 5 | Not run |
+| TEST-9 | Enter a wrong access code, then keep guessing | Refused, then blocked for a while. Nothing in the app can be opened | Rule | 5 | Not run |
+| TEST-10 | A real student without a phone number joins a group | They are asked for a number first, and told who will see it and when. A number that is too short or starts with 0 is refused | Rule, browser | 5 | Not run |
+
+### Permissions and privacy
+
+Covers [REQ-20](PRODUCT_REQUIREMENTS.md#req-20-privacy).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-11 | A student calls each organiser action on someone else's group, and each administrator action | Every call is refused and nothing changes | Rule | 3, 4, 5, 7 | Not run |
+| TEST-12 | Group details are requested by an outsider, by a former member, by a member before the group is settled, and by a member after the contact time | No phone numbers in any response. No member names in the first two | Rule | 2, 4 | Not run |
+
+### Entering a trip
+
+Covers [REQ-3](PRODUCT_REQUIREMENTS.md#req-3-entering-a-trip).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-13 | Pick a suggestion, drag the pin, create the group, reload | The saved position is where the pin was dropped | Browser | 2 | Not run |
+| TEST-14 | Create a group that leaves in 30 minutes, with no place, with a place inside the campus area, and with the campus pin outside it | A specific message next to each field. Nothing is saved, and the form keeps the input | Rule, browser | 2 | Not run |
+| TEST-15 | The place search provider is down | A message appears, and the student can place the pin by hand and name it | Browser | 2 | Not run |
+| TEST-16 | Run the server in another time zone and create a group for 11:45 pm | The group leaves at 11:45 pm Indian time | Rule | 2 | Not run |
+
+### Finding groups
+
+Covers [REQ-4](PRODUCT_REQUIREMENTS.md#req-4-finding-groups).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-17 | Groups 10, 40, and 90 minutes away, and one 10 minutes away whose place is 1 km from the student's | Listed in this order: 10 minutes, 10 minutes and 1 km, 40 minutes, 90 minutes. Each gives its reasons and seats left | Rule | 2 | Not run |
+| TEST-18 | Search from campus when only a group to campus exists, for the same place and time | Not shown | Rule | 2 | Not run |
+| TEST-19 | Places 1.9 km and 2.1 km away | The first is shown, the second is not | Rule | 2 | Not run |
+| TEST-20 | Search for 11:45 pm when a group leaves at 12:30 am the next day | Shown as a close match, and the next day is clearly marked | Rule, browser | 2 | Not run |
+| TEST-21 | Groups 7 hours 50 minutes and 8 hours 10 minutes away | The first is listed under "Other times". The second is not shown | Rule | 2 | Not run |
+| TEST-22 | Groups that are full, past their closing time, booking, cancelled, or disabled, or that rejected or removed the student | None are shown | Rule | 2, 3, 4, 5 | Not run |
+| TEST-23 | Search again while in a group for the same journey, and search when nothing fits | The first says so and links to that group. The second says so and offers to create one | Browser | 2 | Not run |
+
+### Open groups
+
+Covers [REQ-5](PRODUCT_REQUIREMENTS.md#req-5-creating-a-group) and [REQ-6](PRODUCT_REQUIREMENTS.md#req-6-joining-an-open-group).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-24 | Create an open group, then another student joins it | The organiser has a seat from the start. The student is confirmed at once, and one seat fewer is free | Browser | 2 | Not run |
+| TEST-25 | Join the last seat | The group shows as full, and takes nobody else | Rule | 2 | Not run |
+| TEST-26 | Ten students join the last seat at the same moment | Exactly one is confirmed. Nine are told the group is full | Rule | 2 | Not run |
+| TEST-27 | One student presses Join twice quickly | One membership | Rule | 2 | Not run |
+
+### Details that change while joining
+
+Covers [REQ-6](PRODUCT_REQUIREMENTS.md#req-6-joining-an-open-group) and [REQ-7](PRODUCT_REQUIREMENTS.md#req-7-asking-an-approval-based-group). Waits for [DEC-17](DECISIONS.md#dec-17-details-that-change-while-someone-is-joining), which is not approved yet.
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-28 | The organiser changes the time while a student is joining or asking | If the change came first, the student sees the new details and is asked again. If the student came first, the change is refused | Rule | 4 | Not run |
+
+### Approval-based groups
+
+Covers [REQ-7](PRODUCT_REQUIREMENTS.md#req-7-asking-an-approval-based-group).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-29 | Ask to join, then get approved | The student is told the deadline and what the organiser will see. The organiser sees the name and email address. After approval, the student is confirmed and told | Browser | 3 | Not run |
+| TEST-30 | A join, not a request, is sent straight to the API for an approval-based group | Refused. The student is not confirmed | Rule | 3 | Not run |
+| TEST-31 | Reject a student who has other requests waiting | Only this request is rejected. The others keep waiting | Rule | 3 | Not run |
+| TEST-32 | Approve when the group is full | Refused with a message. The request keeps waiting | Rule | 3 | Not run |
+| TEST-33 | A rejected student asks again, and a student who withdrew asks again | The first is refused, the second is accepted | Rule | 3 | Not run |
+| TEST-34 | One student presses the button to ask twice quickly | One request | Rule | 3 | Not run |
+| TEST-35 | Two different students are approved for the last seat at the same moment | Exactly one is confirmed. The other request keeps waiting | Rule | 3 | Not run |
+| TEST-36 | One request is approved and rejected at the same moment | One of the two takes effect. A seat is taken only if it was approved | Rule | 3 | Not run |
+
+### One group per journey
+
+Covers [REQ-8](PRODUCT_REQUIREMENTS.md#req-8-one-group-per-journey).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-37 | A member sends a join and a create for the same journey straight to the API | Both are refused, with a link to their group. If DEC-5 is approved, this holds whenever they did not agree to a swap | Rule | 2 | Not run |
+| TEST-38 | Two groups 3.8 km and 15 hours apart both fit one search. The student joins one, then tries the other | They count as the same journey. The same holds when the places are hundreds of km from the campus | Rule | 2 | Not run |
+| TEST-39 | The student is in a group, and tries one 4.2 km away, and one at the same place 16 hours 10 minutes later | Both are allowed, because they are different journeys | Rule | 2 | Not run |
+| TEST-40 | One student joins two open groups for the same journey at the same moment | Exactly one confirmation | Rule | 2 | Not run |
+| TEST-41 | A student has three requests waiting from one search and is approved in one | The other two are withdrawn, and their organisers see them as no longer active. The student gets one notification | Rule, browser | 3 | Not run |
+| TEST-42 | The same student also has requests waiting for the return trip, for a place 10 km away, and for the same place 24 hours later | Those keep waiting | Rule | 3 | Not run |
+| TEST-43 | Two organisers approve the same student at the same moment | Exactly one confirmation. The other organiser is told that the request is no longer active | Rule | 3 | Not run |
+| TEST-44 | A student joins an open group while an organiser approves them elsewhere | Exactly one confirmation | Rule | 3 | Not run |
+| TEST-45 | A student sends a new request while they are being confirmed elsewhere for that journey | No request for that journey is left waiting | Rule | 3 | Not run |
+| TEST-46 | A student with requests waiting creates a group for that journey | They are told how many will be withdrawn. After they agree, they are in their group, and the requests are withdrawn | Rule, browser | 3 | Not run |
+| TEST-47 | A member asks an approval-based group for the same journey | Refused, and told to leave first | Rule | 3 | Not run |
+| TEST-48 | The database is asked directly to save two confirmed memberships for one journey, on either side of midnight | The database refuses the second one | Rule | 2 | Not run |
+
+### Swapping groups
+
+Covers [REQ-9](PRODUCT_REQUIREMENTS.md#req-9-swapping-groups). Waits for [DEC-5](DECISIONS.md#dec-5-swap-groups-in-one-step), which is not approved yet.
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-49 | A member, an organiser with members, and an organiser who is alone each join another open group and agree to swap | All three move in one step. The old group loses a member, passes to the next in line, or is cancelled. Everyone concerned is told | Rule, browser | 4 | Not run |
+| TEST-50 | The new group fills up at the moment of the swap | The student stays in their old group, and is told why | Rule | 4 | Not run |
+| TEST-51 | Two students swap into each other's full groups at the same moment | Both are refused and stay where they are. Nothing hangs | Rule | 4 | Not run |
+| TEST-52 | A student is in two groups to the same place, 24 hours apart, and joins one that leaves in between and matches both | The question names both groups. After agreeing, they leave both and are in the new one only | Rule, browser | 4 | Not run |
+| TEST-53 | A clash appears between the question and the answer | The swap does not go ahead, and the student is asked again | Rule | 4 | Not run |
+
+### Leaving and handover
+
+Covers [REQ-10](PRODUCT_REQUIREMENTS.md#req-10-leaving-and-handover).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-54 | A member leaves a group of four, before and after booking has started | They are warned in the second case. The seat is free, the others are told, withdrawn requests stay withdrawn, and the student can join another group for that journey | Rule, browser | 4 | Not run |
+| TEST-55 | The organiser leaves a group of three. In another group of three, the organiser and the next in line leave at the same moment. In a group of two, both leave at the same moment | The first group passes to the next in line. The second passes to the last member. The third is cancelled. Whoever is left is told | Rule | 4 | Not run |
+| TEST-56 | The organiser of a booked group leaves | The new organiser is told, the cab goes back to "Booking", and the group stays closed | Rule | 4 | Not run |
+
+### Changing, removing, and cancelling
+
+Covers [REQ-11](PRODUCT_REQUIREMENTS.md#req-11-changing-removing-and-cancelling).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-57 | The organiser changes the time and the place while alone, while a request is waiting, after it is withdrawn, and after someone joined | Allowed, refused, allowed, refused | Rule, browser | 4 | Not run |
+| TEST-58 | An organiser who is alone changes their group so that it matches another group they are in, then a request they have waiting | Both are refused, naming the group or the request | Rule | 4 | Not run |
+| TEST-59 | An organiser who is alone changes the time after the closing time, with an expired request | Refused. The expired request can never be approved | Rule | 4 | Not run |
+| TEST-60 | A student whose group has departed changes another group of theirs to the same place and day | Allowed, because the departed group no longer counts | Rule | 4 | Not run |
+| TEST-61 | An organiser who is alone moves the group to 10 minutes from now, into the past, and to a place inside the campus area | All are refused | Rule | 4 | Not run |
+| TEST-62 | The organiser sets the seats below the number of members, and above the largest group size | Both are refused | Rule | 4 | Not run |
+| TEST-63 | The organiser removes a member, who then tries to come back | The seat is free, and the member is told. Coming back is refused | Rule | 4 | Not run |
+| TEST-64 | The organiser cancels | The group leaves the results, everyone is told, and members can join another group for that journey | Rule, browser | 4 | Not run |
+| TEST-65 | A member leaves while the organiser cancels | The group is cancelled, and the seat count is never negative | Rule | 4 | Not run |
+
+### Closing and finishing
+
+Covers [REQ-12](PRODUCT_REQUIREMENTS.md#req-12-closing-and-finishing).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-66 | A group reaches its closing time, not full and not booking, with a request waiting | Nobody new can join, the request shows as expired and can no longer be approved, rejected, or withdrawn, and members see each other's numbers | Rule | 2, 3 | Not run |
+| TEST-67 | A student whose group has departed joins a later one to the same place | Confirmed, without doing anything first. In the departed group they still count as a member, with the same contact details and fare | Rule | 2 | Not run |
+| TEST-68 | After departure, the organiser and a member try to change, cancel, book, remove someone, and leave | All are refused | Rule | 4 | Not run |
+
+### Booking
+
+Covers [REQ-13](PRODUCT_REQUIREMENTS.md#req-13-booking).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-69 | A group becomes full | It shows as full. The cab stays "Not booked" | Rule | 4 | Not run |
+| TEST-70 | The organiser starts the booking, a student tries to join, a member tries to change the status, and the organiser switches it back before and after the closing time | New joins are refused, waiting students are told, and members see each other's numbers. The member is refused. The group reopens only before its closing time | Rule | 4 | Not run |
+
+### WhatsApp chat
+
+Covers [REQ-14](PRODUCT_REQUIREMENTS.md#req-14-phone-numbers-and-whatsapp-chat).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-71 | Open a member's chat button in a settled group, and look at the page before it is settled | WhatsApp's page opens with the right number. Before that, the page says when the numbers will appear | Browser | 2 | Not run |
+
+### Sharing on WhatsApp
+
+Covers [REQ-15](PRODUCT_REQUIREMENTS.md#req-15-sharing-on-whatsapp).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-72 | Press the share button | WhatsApp's page opens with the trip, the seats left, and the link | Browser | 2 | Not run |
+| TEST-73 | Open a shared link while signed out | Sign-in first, then the group. Nothing about the group is shown before that | Browser | 2 | Not run |
+
+### Fare estimate
+
+Covers [REQ-16](PRODUCT_REQUIREMENTS.md#req-16-fare-estimate).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-74 | ₹1,200 with four members. ₹1,000 with three. No fare | About ₹300 each. About ₹334 each. Nothing is shown | Rule | 2 | Not run |
+
+### Notifications and My trips
+
+Covers [REQ-17](PRODUCT_REQUIREMENTS.md#req-17-notifications) and [REQ-18](PRODUCT_REQUIREMENTS.md#req-18-my-trips).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-75 | Each event in the table of REQ-17 | Exactly the listed people get one each | Rule | 3, 4, 5 | Not run |
+| TEST-76 | An action that fails | No notification is saved | Rule | 3 | Not run |
+| TEST-77 | A student with two upcoming groups, one request waiting, and one past group signs in again | Upcoming groups and the request come first, soonest first, then the past one. The request shows when it ends. Unread notifications are still there | Browser | 2, 3 | Not run |
+
+### Reports and administration
+
+Covers [REQ-19](PRODUCT_REQUIREMENTS.md#req-19-reports-and-administration).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-78 | An outsider reports a group, a member reports a member, and an outsider tries to report a member | The first two are accepted. The third is refused | Rule | 5 | Not run |
+| TEST-79 | The administrator dismisses one report and disables the group in another | The first report is closed, and nothing else changes. In the second, members are told, and the group leaves the results | Browser | 5 | Not run |
+| TEST-80 | Suspend a signed-in student who has a group, a seat, and a request waiting | Their next action is refused, their seats are free, their group has a new organiser, and the request is withdrawn | Rule | 5 | Not run |
+| TEST-81 | Lift that suspension | They can sign in again. Their old seats do not come back | Rule | 5 | Not run |
+
+### Errors and usability
+
+Covers [REQ-21](PRODUCT_REQUIREMENTS.md#req-21-errors-and-usability).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-82 | Seats 1 or 7, a negative fare, text in number fields, and very long text, sent straight to the API | Refused with a message. Nothing is saved | Rule | 2 | Not run |
+| TEST-83 | Open every page on a phone-sized screen, while it is loading, and with nothing to show | Everything can be read and used, and each state says what is going on | Browser | 1, 2, 3, 4, 5 | Not run |
+| TEST-84 | Two students on two phones: create, find, join, chat, book | It works from start to finish on the deployed site | Phone | 6 | Not run |
+
+### Travel periods
+
+Covers [REQ-22](PRODUCT_REQUIREMENTS.md#req-22-travel-periods).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-85 | Groups inside and outside a period | Both can be created and found. Only the first appears under the period | Rule | 7 | Not run |
+| TEST-86 | Add an overlapping period | Refused, naming the period it clashes with | Rule | 7 | Not run |
+
+### Demo start state
+
+Covers [REQ-23](PRODUCT_REQUIREMENTS.md#req-23-demo-start-state).
+
+| ID | Scenario | Expected result | Type | Phase | Result |
+|---|---|---|---|---|---|
+| TEST-87 | Reset the demo data, sign in as a student who is still looking, and search for the airport tomorrow night | There are groups to join. The other dummy students are already in theirs, and My trips shows them | Browser | 2, 3, 4 | Not run |
+| TEST-88 | Check the start state against the rules after a reset, also when the reset runs just before midnight | No student is in two groups for the same journey, no group has too many members, and every upcoming group is still upcoming | Rule | 2, 3, 4 | Not run |
