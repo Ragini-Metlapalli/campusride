@@ -1,0 +1,33 @@
+# The local database, with a second one for the tests. Start it with "npm run db:start".
+name: campusride
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: campusride
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env.local, see .env.example}
+      POSTGRES_DB: campusride
+    ports:
+      # Only this computer can reach it.
+      - "127.0.0.1:54329:5432"
+    volumes:
+      # Since version 18 the image keeps its data here, not in /var/lib/postgresql/data.
+      - db-data:/var/lib/postgresql
+    configs:
+      # Runs once, when the volume is still empty.
+      - source: create-test-database
+        target: /docker-entrypoint-initdb.d/create-test-database.sql
+    healthcheck:
+      # Over the network, where the temporary server of the first start does not listen.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=campusride"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+configs:
+  create-test-database:
+    content: CREATE DATABASE campusride_test;
+
+volumes:
+  db-data:
