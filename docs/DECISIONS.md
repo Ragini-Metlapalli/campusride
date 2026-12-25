@@ -47,10 +47,10 @@ The numbers of DEC-1 to DEC-16 match D1 to D16 in the Stage 2 review. "The owner
 
 ### DEC-5: Swap groups in one step
 
-- **Status:** Proposed.
+- **Status:** Approved on 26 December 2026 by the owner.
 - **Problem:** a student who is in a group may find a better one, or want to start their own.
 - **Options:**
-  - Ask once, then leave and join together (recommended).
+  - Ask once, then leave and join together (chosen).
   - Refuse until they leave the first group: simpler, but if the new group fills up in between, they lose both.
   - Let them hold both until the new group has members: they would be promised to two groups at once.
 - **Why:** the student can never end up with nothing, and never in two groups.
@@ -66,9 +66,9 @@ The numbers of DEC-1 to DEC-16 match D1 to D16 in the Stage 2 review. "The owner
 
 ### DEC-7: Two labels on a group
 
-- **Status:** Proposed.
-- **Problem:** the draft had one list of statuses. But a group can be full while no cab is booked, so one label cannot say both. That the two are separate is already agreed, and so are the three booking statuses (DEC-8). Only how they are shown is open.
-- **Options:** two labels (recommended), or one list that the organiser updates by hand.
+- **Status:** Approved on 26 December 2026 by the owner.
+- **Problem:** the draft had one list of statuses. But a group can be full while no cab is booked, so one label cannot say both. That the two are separate is already agreed, and so are the three booking statuses (DEC-8). This decision is only about how they are shown.
+- **Options:** two labels (chosen), or one list that the organiser updates by hand.
 - **Why:** "Seats: 3 of 4 taken" is counted by the app, so it is never out of date. "Cab: Not booked, Booking, or Booked" is set by the organiser with a button.
 - **Affects:** REQ-13
 
@@ -130,19 +130,19 @@ The numbers of DEC-1 to DEC-16 match D1 to D16 in the Stage 2 review. "The owner
 
 ### DEC-16: A separate copy for real students
 
-- **Status:** Proposed. Nothing before phase 5 depends on it.
+- **Status:** Approved on 26 December 2026 by the owner. It is built in phase 5.
 - **Problem:** the site we build and submit has shared dummy accounts, including an administrator. Real students must never be exposed to those.
 - **Options:**
-  - A second copy of the site with an empty database and no dummy accounts. Students sign in with Google, and enter an access code once, shared in the college's WhatsApp groups (recommended).
+  - A second copy of the site with an empty database and no dummy accounts. Students sign in with Google, and enter an access code once, shared in the college's WhatsApp groups (chosen).
   - One site for both, after deleting the dummy accounts and data.
 - **Why:** the two can never mix. The access code does not prove that someone is a student, because it can be passed on. College sign-in can replace it later.
 - **Affects:** REQ-1
 
 ### DEC-17: Details that change while someone is joining
 
-- **Status:** Proposed.
+- **Status:** Approved on 26 December 2026 by the owner.
 - **Problem:** an organiser who is alone can still change the time (DEC-9). If that happens in the moment a student presses Join, the student would be in a group with a time they never saw.
-- **Options:** show the new details and ask again (recommended), or let the join go through.
+- **Options:** show the new details and ask again (chosen), or let the join go through.
 - **Why:** it protects the same thing as DEC-9.
 - **Affects:** REQ-6, REQ-7
 
@@ -171,23 +171,23 @@ The numbers of DEC-1 to DEC-16 match D1 to D16 in the Stage 2 review. "The owner
 
 ### DEC-18: Every membership change is one locked transaction
 
-- **Status:** Proposed.
+- **Status:** Approved on 26 December 2026 by the owner.
 - **Problem:** two students can go for the last seat, or two organisers can approve the same student, at the same moment.
-- **Options:** lock the rows involved inside one transaction (recommended), or check first and save afterwards, which leaves a gap between the two.
+- **Options:** lock the rows involved inside one transaction (chosen), or check first and save afterwards, which leaves a gap between the two.
 - **How it works.** Every action runs in the same order: lock, check again on the locked data, apply REQ-8, make the change, save the notifications. If any step fails, nothing is saved.
 
 | Action | Locks | Goes ahead only if |
 |---|---|---|
-| Join | The student, then the group | The group is open and accepting people, never removed this student, and the student is not in a group for this journey |
-| Ask to join | The student, then the group | The group is approval-based and accepting people, never rejected or removed this student, has no request waiting from them, and they are not in a group for this journey |
-| Create | The student | Departure is further away than the closing time, and the student is not in a group for this journey |
+| Join | The student, then the group and any groups being left | The group is open and accepting people, never removed this student, and has the details the student saw. The student agreed to leave exactly the groups that clash |
+| Ask to join | The student, then the group | The group is approval-based and accepting people, never rejected or removed this student, has the details the student saw, and has no request waiting from them. The student is not in a group for this journey |
+| Create | The student, then any groups being left | The details follow REQ-3 and REQ-5, and the student agreed to leave exactly the groups that clash |
 | Approve | The student who asked, then the group | The request is still waiting, the group is accepting people, and the student is not in a group for this journey |
 | Reject, withdraw | The student who asked, then the group | The request is still waiting and has not expired |
-| Leave, remove | The member, then the group | They are still a member, and the group is active and has not departed |
+| Leave, remove | The member, then the group | They are still a member, and the group is active and has not departed. An organiser cannot remove themselves |
 | Change date, time, or places | The organiser, then the group | The group is active and has not reached its closing time, nobody else is in it or waiting, the new details follow the rules for a new group, and it would not match another group or request of the organiser |
 | Change seats or fare | The group | The group is active and has not departed, and the seats stay within the group size and not below the number of members |
 | Change booking, cancel, disable | The group | The group is active and has not departed |
-| Suspend | The student, then each of their groups | The student is not suspended |
+| Suspend | The student, then each of their groups | The student is not suspended, and is not the administrator doing it |
 | Lift a suspension | The student | The student is suspended |
 
 - **Details that matter:**
@@ -195,14 +195,13 @@ The numbers of DEC-1 to DEC-16 match D1 to D16 in the Stage 2 review. "The owner
   - Several groups are always locked in the same order.
   - Closing a group, starting a booking, and automatic withdrawal can touch other students' requests. They change a request only if it is still waiting, and only a request that really changed produces a notification.
   - The locks are `FOR NO KEY UPDATE`. A reviewer reproduced a deadlock with `FOR UPDATE` on a temporary database, because saving a notification also needs the member's row. If the database still reports a deadlock, the action is tried once more.
-  - If DEC-5 is approved, joining and creating also lock the groups being left, and go ahead only if the student agreed to leave exactly those. If DEC-17 is approved, joining and asking go ahead only with the details the student saw.
 - **Affects:** REQ-5 to REQ-13, REQ-17, REQ-19
 
 ### DEC-19: The database itself refuses a second seat
 
-- **Status:** Proposed. It has to be proven on Neon in phase 2.
+- **Status:** Approved on 26 December 2026 by the owner. It has to be proven on Neon in phase 2.
 - **Problem:** a bug in our own code must not be able to break the most important rule.
-- **Options:** database rules as a second line of defence (recommended), or rely on DEC-18 alone.
+- **Options:** database rules as a second line of defence (chosen), or rely on DEC-18 alone.
 - **How it works.** The database refuses more members than seats, two active memberships of one student in one group, and two confirmed memberships of one student for the same journey. The last one is an exclusion rule. Each confirmed membership carries its group's direction, a circle with the search distance around its place, and the search time either side of its departure. Two memberships of one student may not overlap in all three, which is exactly the rule in DEC-4.
 - **Details that matter:**
   - The copied values change only when an organiser who is alone changes the group, in the same transaction.
@@ -212,8 +211,8 @@ The numbers of DEC-1 to DEC-16 match D1 to D16 in the Stage 2 review. "The owner
 
 ### DEC-20: Time decides, not a background job
 
-- **Status:** Proposed.
+- **Status:** Approved on 26 December 2026 by the owner.
 - **Problem:** groups close and finish by the clock (REQ-12), and stored states can be out of date.
-- **Options:** work these states out from the departure time whenever they are needed (recommended), or run a job that updates them.
+- **Options:** work these states out from the departure time whenever they are needed (chosen), or run a job that updates them.
 - **Why:** nothing can be late or forgotten, and free hosting does not need a scheduler. The cost is that no notification can be sent at the moment a request expires, so the student is told the deadline in advance.
 - **Affects:** REQ-7, REQ-12, REQ-14

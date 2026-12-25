@@ -51,6 +51,10 @@ These values are starting points. The rest of this document refers to them by na
 | Campus area | 2 km around the campus |
 | Group size | 2 to 6 people, including the organiser but not the driver |
 | Closing time | 1 hour before departure |
+| Furthest departure | 6 months ahead |
+| Furthest place | 500 km from the campus |
+| Fare | ₹1 to ₹50,000, in whole rupees |
+| Text | 100 characters for the name of a place, 500 for a note |
 | Contact time | Until 24 hours after departure |
 | Signed-in time | 7 days since the last visit |
 | Sign-in attempts | 20 a minute from one network address, successful ones included |
@@ -58,7 +62,7 @@ These values are starting points. The rest of this document refers to them by na
 
 ## MVP scope
 
-**In the MVP:** signing in with dummy accounts, entering a trip with place search and a map, finding matching groups, creating and joining open and approval-based groups, one group per journey, leaving and changing plans, booking status, phone numbers and WhatsApp chat between members, sharing a group on WhatsApp, an optional fare estimate, notifications, My trips, and reports with an administrator.
+**In the MVP:** signing in with dummy accounts, entering a trip with place search and a map, finding matching groups, creating and joining open and approval-based groups, one group per journey, leaving, swapping, and changing plans, booking status, phone numbers and WhatsApp chat between members, sharing a group on WhatsApp, an optional fare estimate, notifications, My trips, and reports with an administrator. Before real students are invited, there is also a separate copy for them (REQ-1).
 
 **Later, in this order of value:** travel periods (REQ-22), email for urgent notifications, suggesting places that other students have used, sign-in with college accounts, women-only groups if students ask for them, and several colleges.
 
@@ -93,13 +97,13 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Signed-out visitors see only the landing page and the sign-in page. Any other page sends them to sign in, and then on to the page they wanted. The API refuses them.
 - A wrong email address or password is refused with one message that does not say which of them was wrong. Attempts beyond the limit are blocked, and the message says when to try again.
 - A suspended student is refused at their next action, even if they are already signed in.
-- **Proposed in [DEC-16](DECISIONS.md#dec-16-a-separate-copy-for-real-students):** how real students sign in.
+- Real students get a separate copy of the site, without dummy accounts ([DEC-16](DECISIONS.md#dec-16-a-separate-copy-for-real-students)). There, a student signs in with Google, and enters an access code the first time. A wrong code is refused, and the limit for sign-in attempts applies to it too.
 
 ### REQ-2: Profile
 
 - A profile page shows the student's name, email address, and phone number.
 - Dummy accounts have made-up names. Their phone numbers have 10 digits and start with 0, so they cannot exist, and nobody trying the app can message a stranger. A dummy profile cannot be changed.
-- **Proposed in [DEC-16](DECISIONS.md#dec-16-a-separate-copy-for-real-students):** a real student without a number is asked for one the first time they join, ask, or create, and is told who will see it and when. It must have 10 digits and start with 6, 7, 8, or 9. They can change it later.
+- On the copy for real students, a student without a number is asked for one the first time they join, ask, or create, and is told who will see it and when. It must have 10 digits and start with 6, 7, 8, or 9. They can change it later.
 
 ### REQ-3: Entering a trip
 
@@ -107,6 +111,8 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Typing shows suggestions. Choosing one puts a pin on a map. The pin can be dragged, and its final position is what counts.
 - The campus end starts at the campus, and its pin can be moved within the campus area. The other end must be outside it.
 - If place search is unavailable, the student can place the pin by hand and name the place.
+- The place has to be chosen from the suggestions or set with the pin. Typed text alone is not enough. It cannot be further away than the furthest place.
+- The date and time have to exist, be in the future, and not be beyond the furthest departure. This also applies to a search.
 - The form asks for a meeting point, not a home address.
 - All dates and times are Indian time, whatever the server is set to.
 - Searching stores nothing about the student's plans.
@@ -127,6 +133,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - The student sees matching groups first, and can still create their own.
 - They choose open or approval-based, the number of seats, and optionally a fare. Open is selected by default. The joining type cannot be changed later.
 - Departure must be further away than the closing time. Otherwise the group would close at once.
+- The number of seats has to be a whole number within the group size.
 - The organiser is a confirmed member from the start, and takes one seat.
 - If the student has requests waiting for the same journey, the form says how many will be withdrawn before they confirm.
 
@@ -136,7 +143,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Joining confirms the student immediately. When the last seat goes, the group is full.
 - When several students go for the last seat, exactly one gets it. The others are told that the group has just filled up, and are shown other groups.
 - A student who was removed from a group cannot join it again. A student who left can.
-- **Proposed in [DEC-17](DECISIONS.md#dec-17-details-that-change-while-someone-is-joining):** what happens when the details change while someone is joining.
+- If the group's details have changed since the student saw them, nothing happens yet. The app shows the new details and asks again.
 
 ### REQ-7: Asking an approval-based group
 
@@ -148,25 +155,23 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Approving fails with a clear message if the group is full or the request is no longer waiting.
 - A student can have only one request waiting in a group.
 - A student who was rejected or removed cannot ask the same group again. A student who withdrew or left, or whose request was closed by a booking, can.
-- **Proposed in [DEC-17](DECISIONS.md#dec-17-details-that-change-while-someone-is-joining):** what happens when the details change while someone is asking.
+- If the group's details have changed since the student saw them, nothing happens yet. The app shows the new details and asks again.
 
 ### REQ-8: One group per journey
 
 - Two groups are the same journey if they go in the same direction and are within the same-journey distance and time of each other. The date and the campus end are not compared.
 - A student is never confirmed in two groups for the same journey, even when several actions happen at the same moment.
-- While a student is in a group, they cannot join, ask, or create another one for the same journey. The app says so and links to their group.
+- While a student is in a group, they can join or create another one for the same journey only by swapping (REQ-9). They cannot ask an approval-based group for it, because a request is not a seat. The app says so, links to their group, and tells them to leave first.
 - A student can have requests waiting in several groups for the same journey. A rejection in one leaves the others alone.
 - When a student is confirmed, all their other waiting requests for the same journey are withdrawn. The student is told, and those organisers see the requests as no longer active.
 - Groups that have departed do not count, so a student who missed the cab can join a later one.
 
 ### REQ-9: Swapping groups
 
-**Proposed in [DEC-5](DECISIONS.md#dec-5-swap-groups-in-one-step).** Until it is approved, REQ-8 applies: a student has to leave their group first.
-
 - If a student who is in a group joins an open group or creates one for the same journey, the app asks once, for example "You are in Priya's group. Leave it and join this one?"
 - Leaving and joining happen together. If the new group can no longer take the student, they stay where they are, and are told why.
 - If the new group clashes with two of their groups, the question names both, and the swap leaves both. The swap goes ahead only if the clashing groups are exactly the ones the student agreed to leave.
-- Leaving works as in REQ-10. A student who wants to ask an approval-based group has to leave first, because a request is not a seat.
+- Leaving works as in REQ-10.
 
 ### REQ-10: Leaving and handover
 
@@ -182,7 +187,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - The new details have to follow the same rules as a new group (REQ-3 and REQ-5).
 - A change is refused if the group would then match another group the organiser is in, or a request they have waiting. The message says which one.
 - Seats and fare can change until departure. Seats stay within the group size, and cannot go below the number of members.
-- The organiser can remove a member until departure. The member is told, and their seat is free at once.
+- The organiser can remove another member until departure. That member is told, and their seat is free at once. An organiser cannot remove themselves. They leave instead (REQ-10).
 - The organiser can cancel the group until departure, after confirming. It leaves the results at once, everyone in it or waiting is told, and they are free to join another group.
 
 ### REQ-12: Closing and finishing
@@ -196,7 +201,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - The cab is "Not booked", "Booking", or "Booked". Only the organiser changes this, in either direction, because a booking can fall through.
 - Starting the booking closes the group: nobody new can join, waiting requests are closed and those students are told, and members can see each other's numbers. The button says so. Going back to "Not booked" reopens the group, if its closing time has not passed.
 - A full group stays "Not booked" until the organiser changes it.
-- **Proposed in [DEC-7](DECISIONS.md#dec-7-two-labels-on-a-group):** how seats and booking are shown.
+- The group shows two labels: seats, such as "3 of 4 taken", which the app counts, and the cab, which the organiser sets.
 
 ### REQ-14: Phone numbers and WhatsApp chat
 
@@ -208,10 +213,11 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 - A button on the group page opens WhatsApp with the trip, the seats left, and a link already typed. The student chooses where to send it.
 - The link opens the group. Someone who is signed out signs in first, and sees nothing about the group before that.
+- If the group is full, closed, cancelled, or finished, the page says so and offers a search for the same trip.
 
 ### REQ-16: Fare estimate
 
-- The fare is optional, in whole rupees, and typed by the organiser.
+- The fare is optional and typed by the organiser, within its limits.
 - If there is one, the group shows the amount per current member, rounded up and labelled as an estimate. It changes when members join or leave.
 - If there is none, no fare is shown. The app never suggests one.
 
@@ -242,7 +248,9 @@ Each statement is an acceptance criterion that can be checked by using the produ
 ### REQ-19: Reports and administration
 
 - Any student can report a group, with a reason and an optional note. Members can also report another member. Someone who has left can report the group and name the person in the note.
+- Nobody can report themselves, or send a second report about the same group or person while their first one is open.
 - The administrator sees open reports, with the group and everyone who was in it, and can dismiss a report, disable a group, suspend a student, or lift a suspension.
+- An administrator cannot suspend their own account.
 - Disabling a group works like cancelling it, and the message says that an administrator did it.
 - Suspending a student signs them out, withdraws their waiting requests, and counts as leaving all their upcoming groups. Lifting the suspension lets them sign in again, but does not bring those groups back.
 
@@ -256,7 +264,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 - Every error says what happened and what to do next. For example: "This group just filled up. Here are other groups for your journey."
 - If an action fails, nothing is half saved, and the form keeps what the student typed.
-- Input is checked on the server as well as in the form.
+- Forms do not offer what cannot be chosen, such as past dates. The server checks everything again, by its own clock, because time passes while a form is open and the clock of a device can be wrong.
 - Pages that are loading or have nothing to show say so.
 - Every page works in a phone's browser as well as on a computer.
 
@@ -264,7 +272,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 Not in the MVP. See [DEC-11](DECISIONS.md#dec-11-travel-periods-come-last).
 
-- An administrator creates periods with a name, a start date, and an end date. Overlapping periods are refused.
+- An administrator creates periods with a name, a start date, and an end date. Overlapping periods are refused, and so is an end before the start.
 - Search offers the current and upcoming periods as a filter. Past ones disappear by date. Groups outside every period work as usual.
 
 ### REQ-23: Demo start state

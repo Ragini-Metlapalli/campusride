@@ -14,18 +14,18 @@ This document sets out the agreed implementation phases, with their dependencies
 
 **Goal:** someone can open the app, sign in with a dummy account, see their profile, and sign out. All the tools for building and testing are in place.
 
-**Depends on:** nothing for TASK-1 to TASK-7. TASK-8 needs the owner's accounts with GitHub, Neon, and Vercel. The owner created them on 26 December 2026. They are not connected to this computer yet.
+**Depends on:** nothing for TASK-1 to TASK-7. TASK-8 needs the owner's accounts with GitHub, Neon, and Vercel. The owner created them on 26 December 2026. This computer is connected to all three.
 
 | ID | Task | Requirements | Status |
 |---|---|---|---|
 | TASK-1 | Project skeleton: Next.js with TypeScript in the project root, organised as described in DEC-15, with linting and type checking. One command runs every check. The styling approach is proposed to the owner first | | Not started |
-| TASK-2 | Local database: PostgreSQL 17 in Docker on port 54329, because 5432 is already in use on the owner's computer, with a separate database for tests. Drizzle with migrations | | Not started |
+| TASK-2 | Local database: PostgreSQL 18 in Docker, the same version as the live one on Neon, on port 54329, because 5432 is already in use on the owner's computer. The image keeps its data in `/var/lib/postgresql`, not in `/var/lib/postgresql/data` as version 17 did. A separate database for tests. Drizzle with migrations | | Not started |
 | TASK-3 | Settings: one file for the limits, and a checked list of environment variables with an example file. Real values go in `.env.local`. Git ignores that file, build output, and dependencies | | Not started |
 | TASK-4 | Sign-in with Better Auth: email and password, registration switched off, sessions and attempt counts kept in the database. Landing page, sign-in page, sign-out, and protection for every other page and the API. Refusing suspended students comes with TASK-27 | REQ-1 | Not started |
 | TASK-5 | Demo data script: resets a database to a few made-up students and one administrator. Passwords come from environment variables. It refuses to run unless the database carries a demo mark. The mark is a value stored in the database itself. A separate command sets it once, and the reset keeps it | REQ-1, REQ-2 | Not started |
 | TASK-6 | Read-only profile page, and page layout: navigation, loading, empty, error, and not-found states, on a computer and on a phone-sized screen | REQ-2, REQ-21 | Not started |
 | TASK-7 | Test set-up: Vitest with a real PostgreSQL, and Playwright signed in with dummy accounts. Steps such as signing in are written once, so that the demo recording can reuse them | | Not started |
-| TASK-8 | First deployment: code on GitHub (`Ragini-Metlapalli/campusride`), database on Neon in Singapore (project `floral-firefly-18019804`, region still to be checked), app on Vercel in Singapore, migrations, demo data, and instructions in the README | | Not started |
+| TASK-8 | First deployment: code on GitHub (`Ragini-Metlapalli/campusride`), database on Neon in Singapore (project `floral-firefly-18019804`), app on Vercel in Singapore, migrations, demo data, and instructions in the README | | Not started |
 
 **Tests:** TEST-1 to TEST-7; its part of TEST-83
 
@@ -43,7 +43,7 @@ This document sets out the agreed implementation phases, with their dependencies
 |---|---|---|---|
 | TASK-9 | Place search behind one interface, with a limit per student. Map, pin, and placing the pin by hand | REQ-3 | Not started |
 | TASK-10 | Rules as plain functions: distance, same journey, ordering of results, and what the clock says about a group | REQ-4, REQ-8, REQ-12 | Not started |
-| TASK-11 | Tables for groups and memberships, locked transactions (DEC-18), and the database rules (DEC-19). Prove the rules on Neon before building on them | REQ-8 | Blocked: waits for DEC-18, DEC-19, and DEC-20 |
+| TASK-11 | Tables for groups and memberships, locked transactions (DEC-18), and the database rules (DEC-19). Prove the rules on Neon before building on them | REQ-8 | Not started |
 | TASK-12 | Trip form and search results | REQ-3, REQ-4 | Not started |
 | TASK-13 | Create and join open groups, with one group per journey | REQ-5, REQ-6, REQ-8 | Not started |
 | TASK-14 | Group page: seats, members, fare, phone numbers, and WhatsApp chat. Closing and finishing by the clock | REQ-12, REQ-14, REQ-16, REQ-20 | Not started |
@@ -51,7 +51,7 @@ This document sets out the agreed implementation phases, with their dependencies
 | TASK-16 | Share button | REQ-15 | Not started |
 | TASK-17 | Demo start state: groups that dummy students have already created and joined. Later phases add their own part, such as waiting requests in phase 3 | REQ-23 | Not started |
 
-**Tests:** TEST-13 to TEST-21, TEST-23 to TEST-27, TEST-37 to TEST-40, TEST-48, TEST-67, TEST-71 to TEST-74, TEST-82; its part of TEST-12, TEST-22, TEST-66, TEST-77, TEST-83, TEST-87, TEST-88
+**Tests:** TEST-13 to TEST-21, TEST-23 to TEST-27, TEST-37 to TEST-40, TEST-48, TEST-67, TEST-71 to TEST-74, TEST-82, TEST-89, TEST-90; its part of TEST-12, TEST-22, TEST-66, TEST-77, TEST-83, TEST-87, TEST-88, TEST-95
 
 **Main risks:** place search quality around the campus, and the database rule for one group per journey.
 
@@ -82,10 +82,10 @@ This document sets out the agreed implementation phases, with their dependencies
 | TASK-21 | Leave, with handover | REQ-10 | Not started |
 | TASK-22 | Change, remove, and cancel | REQ-11 | Not started |
 | TASK-23 | Booking status | REQ-13 | Not started |
-| TASK-24 | Swap groups | REQ-9 | Blocked: waits for DEC-5 |
-| TASK-25 | Show the new details when they change while someone is joining or asking | REQ-6, REQ-7 | Blocked: waits for DEC-17 |
+| TASK-24 | Swap groups | REQ-9 | Not started |
+| TASK-25 | Show the new details when they change while someone is joining or asking | REQ-6, REQ-7 | Not started |
 
-**Tests:** TEST-28, TEST-49 to TEST-65, TEST-68 to TEST-70; its part of TEST-11, TEST-12, TEST-22, TEST-75, TEST-83, TEST-87, TEST-88
+**Tests:** TEST-28, TEST-49 to TEST-65, TEST-68 to TEST-70, TEST-91; its part of TEST-11, TEST-12, TEST-22, TEST-75, TEST-83, TEST-87, TEST-88, TEST-95
 
 **Main risk:** several of these happening at the same moment.
 
@@ -99,9 +99,9 @@ This document sets out the agreed implementation phases, with their dependencies
 |---|---|---|---|
 | TASK-26 | Reports | REQ-19 | Not started |
 | TASK-27 | Administrator pages: review reports, disable a group, suspend a student, lift a suspension | REQ-19 | Not started |
-| TASK-28 | The copy for real students, with Google sign-in, the access code, and phone numbers | REQ-1, REQ-2 | Blocked: waits for DEC-16 |
+| TASK-28 | The copy for real students, with Google sign-in, the access code, and phone numbers | REQ-1, REQ-2 | Not started |
 
-**Tests:** TEST-8 to TEST-10, TEST-78 to TEST-81; its part of TEST-11, TEST-22, TEST-75, TEST-83
+**Tests:** TEST-8 to TEST-10, TEST-78 to TEST-81, TEST-92, TEST-93; its part of TEST-11, TEST-22, TEST-75, TEST-83
 
 **Main risk:** a missed permission check.
 
@@ -132,4 +132,4 @@ This document sets out the agreed implementation phases, with their dependencies
 |---|---|---|---|
 | TASK-33 | Administrator form, search filter, and the table for periods | REQ-22 | Not started |
 
-**Tests:** TEST-85, TEST-86; its part of TEST-11
+**Tests:** TEST-85, TEST-86, TEST-94; its part of TEST-11

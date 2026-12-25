@@ -4,11 +4,7 @@ This document tracks what is still unresolved: bugs, limitations, risks, and pen
 
 ## Pending decisions
 
-- **ISSUE-1:** Swapping groups in one step. See [DEC-5](DECISIONS.md#dec-5-swap-groups-in-one-step).
-- **ISSUE-2:** Two labels on a group. See [DEC-7](DECISIONS.md#dec-7-two-labels-on-a-group).
-- **ISSUE-4:** A separate copy for real students. See [DEC-16](DECISIONS.md#dec-16-a-separate-copy-for-real-students).
-- **ISSUE-5:** Details that change while someone is joining. See [DEC-17](DECISIONS.md#dec-17-details-that-change-while-someone-is-joining).
-- **ISSUE-12:** The technical design for phase 2. See [DEC-18](DECISIONS.md#dec-18-every-membership-change-is-one-locked-transaction), [DEC-19](DECISIONS.md#dec-19-the-database-itself-refuses-a-second-seat), and [DEC-20](DECISIONS.md#dec-20-time-decides-not-a-background-job).
+None at the moment.
 
 ## Risks
 
@@ -60,3 +56,4 @@ This is the accepted cost of [DEC-4](DECISIONS.md#dec-4-compare-distance-and-hou
 ## Resolved
 
 - **ISSUE-3:** Sharing a group on WhatsApp was undecided. Resolved on 26 December 2026: the owner approved [DEC-13](DECISIONS.md#dec-13-share-a-group-on-whatsapp).
+- **ISSUE-1, ISSUE-2, ISSUE-4, ISSUE-5, and ISSUE-12:** Swapping groups, two labels on a group, the copy for real students, details that change while someone is joining, and the technical design were undecided. Resolved on 26 December 2026: the owner approved DEC-5, DEC-7, and DEC-16 to DEC-20.

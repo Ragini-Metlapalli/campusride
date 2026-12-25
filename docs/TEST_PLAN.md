@@ -30,7 +30,7 @@ Covers [REQ-1](PRODUCT_REQUIREMENTS.md#req-1-signing-in) and [REQ-2](PRODUCT_REQ
 
 ### Real students
 
-Covers [REQ-1](PRODUCT_REQUIREMENTS.md#req-1-signing-in) and [REQ-2](PRODUCT_REQUIREMENTS.md#req-2-profile). Waits for [DEC-16](DECISIONS.md#dec-16-a-separate-copy-for-real-students), which is not approved yet.
+Covers [REQ-1](PRODUCT_REQUIREMENTS.md#req-1-signing-in) and [REQ-2](PRODUCT_REQUIREMENTS.md#req-2-profile).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
@@ -57,6 +57,8 @@ Covers [REQ-3](PRODUCT_REQUIREMENTS.md#req-3-entering-a-trip).
 | TEST-14 | Create a group that leaves in 30 minutes, with no place, with a place inside the campus area, and with the campus pin outside it | A specific message next to each field. Nothing is saved, and the form keeps the input | Rule, browser | 2 | Not run |
 | TEST-15 | The place search provider is down | A message appears, and the student can place the pin by hand and name it | Browser | 2 | Not run |
 | TEST-16 | Run the server in another time zone and create a group for 11:45 pm | The group leaves at 11:45 pm Indian time | Rule | 2 | Not run |
+| TEST-89 | Enter a time in the past, a date that does not exist, a departure a year ahead, a place 600 km away, and typed text without choosing a place | Each is refused with a message next to its field, in a search as well as when creating a group. The form does not offer past dates | Rule, browser | 2 | Not run |
+| TEST-90 | Departure is far enough away when the form is opened, but not any more when it is sent. The clock of the device is wrong | Refused by the server's clock. The form keeps the input | Rule, browser | 2 | Not run |
 
 ### Finding groups
 
@@ -85,7 +87,7 @@ Covers [REQ-5](PRODUCT_REQUIREMENTS.md#req-5-creating-a-group) and [REQ-6](PRODU
 
 ### Details that change while joining
 
-Covers [REQ-6](PRODUCT_REQUIREMENTS.md#req-6-joining-an-open-group) and [REQ-7](PRODUCT_REQUIREMENTS.md#req-7-asking-an-approval-based-group). Waits for [DEC-17](DECISIONS.md#dec-17-details-that-change-while-someone-is-joining), which is not approved yet.
+Covers [REQ-6](PRODUCT_REQUIREMENTS.md#req-6-joining-an-open-group) and [REQ-7](PRODUCT_REQUIREMENTS.md#req-7-asking-an-approval-based-group).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
@@ -112,7 +114,7 @@ Covers [REQ-8](PRODUCT_REQUIREMENTS.md#req-8-one-group-per-journey).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-37 | A member sends a join and a create for the same journey straight to the API | Both are refused, with a link to their group. If DEC-5 is approved, this holds whenever they did not agree to a swap | Rule | 2 | Not run |
+| TEST-37 | A member sends a join and a create for the same journey straight to the API, without having agreed to a swap | Both are refused, with a link to their group | Rule | 2 | Not run |
 | TEST-38 | Two groups 3.8 km and 15 hours apart both fit one search. The student joins one, then tries the other | They count as the same journey. The same holds when the places are hundreds of km from the campus | Rule | 2 | Not run |
 | TEST-39 | The student is in a group, and tries one 4.2 km away, and one at the same place 16 hours 10 minutes later | Both are allowed, because they are different journeys | Rule | 2 | Not run |
 | TEST-40 | One student joins two open groups for the same journey at the same moment | Exactly one confirmation | Rule | 2 | Not run |
@@ -127,7 +129,7 @@ Covers [REQ-8](PRODUCT_REQUIREMENTS.md#req-8-one-group-per-journey).
 
 ### Swapping groups
 
-Covers [REQ-9](PRODUCT_REQUIREMENTS.md#req-9-swapping-groups). Waits for [DEC-5](DECISIONS.md#dec-5-swap-groups-in-one-step), which is not approved yet.
+Covers [REQ-9](PRODUCT_REQUIREMENTS.md#req-9-swapping-groups).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
@@ -160,6 +162,7 @@ Covers [REQ-11](PRODUCT_REQUIREMENTS.md#req-11-changing-removing-and-cancelling)
 | TEST-61 | An organiser who is alone moves the group to 10 minutes from now, into the past, and to a place inside the campus area | All are refused | Rule | 4 | Not run |
 | TEST-62 | The organiser sets the seats below the number of members, and above the largest group size | Both are refused | Rule | 4 | Not run |
 | TEST-63 | The organiser removes a member, who then tries to come back | The seat is free, and the member is told. Coming back is refused | Rule | 4 | Not run |
+| TEST-91 | The organiser tries to remove themselves | The page does not offer it, and the API refuses | Rule | 4 | Not run |
 | TEST-64 | The organiser cancels | The group leaves the results, everyone is told, and members can join another group for that journey | Rule, browser | 4 | Not run |
 | TEST-65 | A member leaves while the organiser cancels | The group is cancelled, and the seat count is never negative | Rule | 4 | Not run |
 
@@ -198,6 +201,7 @@ Covers [REQ-15](PRODUCT_REQUIREMENTS.md#req-15-sharing-on-whatsapp).
 |---|---|---|---|---|---|
 | TEST-72 | Press the share button | WhatsApp's page opens with the trip, the seats left, and the link | Browser | 2 | Not run |
 | TEST-73 | Open a shared link while signed out | Sign-in first, then the group. Nothing about the group is shown before that | Browser | 2 | Not run |
+| TEST-95 | Open a shared link to a group that is full, cancelled, or finished | The page says so and offers a search for the same trip | Browser | 2, 4 | Not run |
 
 ### Fare estimate
 
@@ -224,6 +228,8 @@ Covers [REQ-19](PRODUCT_REQUIREMENTS.md#req-19-reports-and-administration).
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
 | TEST-78 | An outsider reports a group, a member reports a member, and an outsider tries to report a member | The first two are accepted. The third is refused | Rule | 5 | Not run |
+| TEST-92 | Send a report without a reason, about oneself, and twice about the same group | All are refused, apart from the first report about the group | Rule | 5 | Not run |
+| TEST-93 | The administrator tries to suspend their own account | Refused | Rule | 5 | Not run |
 | TEST-79 | The administrator dismisses one report and disables the group in another | The first report is closed, and nothing else changes. In the second, members are told, and the group leaves the results | Browser | 5 | Not run |
 | TEST-80 | Suspend a signed-in student who has a group, a seat, and a request waiting | Their next action is refused, their seats are free, their group has a new organiser, and the request is withdrawn | Rule | 5 | Not run |
 | TEST-81 | Lift that suspension | They can sign in again. Their old seats do not come back | Rule | 5 | Not run |
@@ -234,7 +240,7 @@ Covers [REQ-21](PRODUCT_REQUIREMENTS.md#req-21-errors-and-usability).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-82 | Seats 1 or 7, a negative fare, text in number fields, and very long text, sent straight to the API | Refused with a message. Nothing is saved | Rule | 2 | Not run |
+| TEST-82 | Seats 1, 7, or 2.5, a fare of 0, below 0, or above its limit, text in number fields, and text above its limit, sent straight to the API | Refused with a message. Nothing is saved | Rule | 2 | Not run |
 | TEST-83 | Open every page on a phone-sized screen, while it is loading, and with nothing to show | Everything can be read and used, and each state says what is going on | Browser | 1, 2, 3, 4, 5 | Not run |
 | TEST-84 | Two students on two phones: create, find, join, chat, book | It works from start to finish on the deployed site | Phone | 6 | Not run |
 
@@ -246,6 +252,7 @@ Covers [REQ-22](PRODUCT_REQUIREMENTS.md#req-22-travel-periods).
 |---|---|---|---|---|---|
 | TEST-85 | Groups inside and outside a period | Both can be created and found. Only the first appears under the period | Rule | 7 | Not run |
 | TEST-86 | Add an overlapping period | Refused, naming the period it clashes with | Rule | 7 | Not run |
+| TEST-94 | Add a period that ends before it starts | Refused | Rule | 7 | Not run |
 
 ### Demo start state
 
