@@ -74,7 +74,7 @@ test("TEST-3: a page opened while signed out appears after signing in", async ({
   expect({ pathname, from: searchParams.get("from") }).toEqual({ pathname: "/profile", from: "a link" });
 });
 
-test("TEST-3: the API refuses signed-out visitors", async ({ request }) => {
+test("TEST-3: the API refuses signed-out users", async ({ request }) => {
   const response = await request.get("/api/profile");
   expect(response.status()).toBe(401);
   expect(await response.json()).toEqual({ message: "You’re signed out. Please sign in and try again." });

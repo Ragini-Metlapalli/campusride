@@ -13,7 +13,7 @@ export async function signIn(page: Page, { email, password }: Pick<Person, "emai
 
 /** The same for the sign-up form. */
 export async function signUp(page: Page, { name, email, password }: { name: string; email: string; password: string }) {
-  // Only this form has a name, so filling it in waits for the right one.
+  // Only the sign-up form has a Name field, so this also waits until that form is shown.
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);

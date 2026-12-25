@@ -100,8 +100,8 @@ export const attempts = pgTable(
 );
 
 /**
- * Holds one row in a database that contains only made-up data. The demo data script
- * empties the database, so it refuses to run where this row is missing.
+ * Holds one row in a database that contains only made-up data. The demo data script empties the
+ * database, so a safety check looks for this row first. Real data cannot be deleted by accident.
  */
 export const demoMark = pgTable(
   "demo_mark",

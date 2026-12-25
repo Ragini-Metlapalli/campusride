@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env.local, see .env.example}
       POSTGRES_DB: campusride
     ports:
-      # Only this computer can reach it.
+      # Only programs on the same computer can reach the database.
       - "127.0.0.1:54329:5432"
     volumes:
       # Since version 18 the image keeps its data here, not in /var/lib/postgresql/data.
@@ -19,7 +19,8 @@ services:
       - source: create-test-database
         target: /docker-entrypoint-initdb.d/create-test-database.sql
     healthcheck:
-      # Over the network, where the temporary server of the first start does not listen.
+      # Checks over the network on purpose. During the first start, the image runs a temporary server
+      # that only accepts local connections, so a local check would report "ready" too early.
       test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=campusride"]
       interval: 2s
       timeout: 3s

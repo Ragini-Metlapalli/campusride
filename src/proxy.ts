@@ -12,7 +12,7 @@ import {
 import { auth } from "@/server/auth";
 
 /**
- * Runs before every page and API route. Signed-out visitors can use what is listed as public in
+ * Runs before every page and API route. Signed-out users can use what is listed as public in
  * paths.ts, and nothing else (REQ-1). So a new page or route is protected without anyone having
  * to think of it.
  */
@@ -26,12 +26,13 @@ export async function proxy(request: NextRequest) {
 
   const visit = await readVisit(request.headers);
   if (!visit) {
-    // Nobody can tell who this is, so everything that is not public stays closed.
+    // The session could not be checked, for example because the database is down, so only the
+    // public pages stay open.
     if (isPublicPage) return NextResponse.next();
     if (isApi) return NextResponse.json({ message: serverProblem }, { status: 503 });
     return NextResponse.rewrite(new URL(UNAVAILABLE_PATH, request.url), {
       status: 503,
-      // Nobody may keep this answer, or it would still be there when the page works again.
+      // Browsers must not cache this answer, or people would still see it after the page works again.
       headers: { "cache-control": "no-store" },
     });
   }

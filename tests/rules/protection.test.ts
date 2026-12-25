@@ -14,7 +14,7 @@ import { cookieFrom, request, sendSignIn } from "./requests";
 const day = 24 * 60 * 60 * 1000;
 const priya = person("Priya");
 
-/** Where the visitor ends up: the address of a redirect, or "let through". */
+/** Where the user ends up: the address of a redirect, or "let through". */
 function outcome(response: Response) {
   const location = response.headers.get("location");
   if (location) return location.replace(new URL(location).origin, "");
@@ -83,7 +83,7 @@ test("every visit starts the seven days again, in the database and in the browse
     expect.stringMatching(new RegExp(`^${cookie.split("=")[0]}=.+; Max-Age=${(7 * day) / 1000};.*HttpOnly`)),
   ]);
 
-  // Also the second visit on the same day.
+  // A second visit on the same day starts the seven days again, too.
   await lastVisitWas(60 * 1000);
   await proxy(request("/profile", { headers: { cookie } }));
   expect(await daysLeft()).toBeCloseTo(7, 5);

@@ -99,7 +99,7 @@ function Field({ label, hint, ...input }: { label: string; hint?: string } & Com
   );
 }
 
-/** Returns what went wrong, in words for the visitor, or nothing if it worked. */
+/** Returns what went wrong, in words for the user, or nothing if it worked. */
 async function send(kind: Kind, form: FormData): Promise<string | undefined> {
   const response = await fetch(kinds[kind].address, {
     method: "POST",

@@ -17,7 +17,11 @@ export const auth = betterAuth({
   // "transaction" makes sure that signing up saves the account with its password, or nothing.
   database: drizzleAdapter(db, { provider: "pg", schema, usePlural: true, transaction: true }),
 
-  emailAndPassword: { enabled: true, minPasswordLength: settings.signUp.minPasswordLength },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: settings.signUp.minPasswordLength,
+    maxPasswordLength: settings.signUp.maxPasswordLength,
+  },
 
   user: {
     additionalFields: {
@@ -29,7 +33,8 @@ export const auth = betterAuth({
 
   databaseHooks: {
     user: { create: { before: async (user) => ({ data: { ...user, phone: madeUpPhoneNumber() } }) } },
-    // Better Auth would keep where someone signed in from. Nothing here needs that.
+    // Better Auth would store the network address and the browser of everyone who signs in.
+    // CampusRide does not need them.
     session: { create: { before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }) } },
   },
 
@@ -40,7 +45,8 @@ export const auth = betterAuth({
     updateAge: 60,
   },
 
-  // Better Auth refuses requests that come from other websites, but not during tests, unless told so.
+  // Better Auth refuses requests from other websites, but switches this check off when it notices
+  // a test run. This line keeps it on.
   advanced: { disableOriginCheck: false },
 
   rateLimit: {

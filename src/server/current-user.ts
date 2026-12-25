@@ -6,7 +6,7 @@ import { auth } from "./auth";
 import { reasonOf } from "./reason-of";
 
 /**
- * The signed-in person, for pages. proxy.ts already keeps signed-out visitors away, but every
+ * The signed-in person, for pages. proxy.ts already keeps signed-out users away, but every
  * page asks for itself as well, so that no single mistake can expose anything.
  */
 export const requireUser = cache(async () => {

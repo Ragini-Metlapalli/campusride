@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
-// New projects start with "cacheComponents" switched on. It is left off here on purpose: every page
-// is personal and has to be up to date, so there is nothing to keep, and pages stay simpler.
+// New projects start with "cacheComponents" switched on. It is left off here on purpose: almost every page
+// is personal and has to be up to date, so there is nothing to cache, and pages stay simpler.
 const nextConfig: NextConfig = {
   turbopack: {
     rules: {
@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
     },
   },
 
-  // "next dev" would otherwise write its own AGENTS.md. This project's instructions are in CLAUDE.md.
+  // "next dev" would otherwise create AGENTS.md, a file with instructions for AI coding assistants.
+  // The instructions of this project are in CLAUDE.md.
   agentRules: false,
   experimental: { agentUpgrade: false },
 };

@@ -15,7 +15,7 @@ export default defineConfig({
   // No traces: they would write the passwords that the tests type to the disk.
   use: { baseURL, screenshot: "only-on-failure", trace: "off" },
   webServer: {
-    // The finished app, as visitors get it. Run "npm run build" first.
+    // The finished app, as users get it. Run "npm run build" first.
     command: `npx next start --port ${port}`,
     url: baseURL,
     env: { DATABASE_URL: process.env.DATABASE_URL!, BETTER_AUTH_URL: baseURL },

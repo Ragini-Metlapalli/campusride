@@ -37,8 +37,9 @@ export async function countAttempt(key: string, { window, max }: { window: numbe
 }
 
 /**
- * No limit looks back further than a day, so no network address is kept for longer. Rows that
- * another attempt is deleting right now are skipped, so that attempts never wait for each other.
+ * No limit looks back further than a day, so every new attempt deletes the ones that are older,
+ * together with their network addresses. Rows that another attempt is deleting right now are
+ * skipped, so that attempts never wait for each other.
  */
 async function deleteOldAttempts(database: Database) {
   const old = database

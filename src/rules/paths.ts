@@ -2,7 +2,7 @@ export const LANDING_PATH = "/";
 export const SIGN_IN_PATH = "/sign-in";
 export const SIGN_UP_PATH = "/sign-up";
 
-/** The only pages that signed-out visitors can see. */
+/** The only pages that signed-out users can see. */
 export const PUBLIC_PATHS = [LANDING_PATH, SIGN_IN_PATH, SIGN_UP_PATH];
 
 /** The only parts of the API that work without being signed in. */

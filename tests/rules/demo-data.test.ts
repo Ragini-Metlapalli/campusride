@@ -58,7 +58,7 @@ test("TEST-7: two resets give the same data, remove everything else, and keep th
   expect(await db.select().from(demoMark)).toEqual([mark]);
 });
 
-test("TEST-7: without the mark, the reset refuses and changes nothing", async () => {
+test("TEST-7: without the demo mark, the safety check stops the reset, and nothing changes", async () => {
   await db.update(users).set({ name: "A real person" });
   await db.delete(demoMark);
   const before = await db.select().from(users).orderBy(users.id);

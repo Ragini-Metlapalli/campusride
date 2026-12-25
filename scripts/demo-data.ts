@@ -11,7 +11,8 @@ export async function markAsDemo() {
   await db.transaction(async (tx) => {
     if (await isMarkedAsDemo(tx)) return;
 
-    // A database that people already use must not become one that a script may empty.
+    // Safety check: a database that already has accounts may hold real data, so it must not get the
+    // mark that lets the reset empty it.
     if ((await tx.$count(schema.users)) > 0) {
       throw new Error("This database already has accounts in it, so it cannot become a demo database.");
     }

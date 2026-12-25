@@ -4,7 +4,7 @@ import { signIn, signOut, signUp } from "../steps/sign-in";
 
 const kiran = { name: "Kiran Das", email: "kiran@campusride.example", password: "made-up-password" };
 
-test("TEST-96: a visitor signs up, signs out, and signs in again", async ({ page }) => {
+test("TEST-96: a student signs up, signs out, and signs in again", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign up" }).click();
   await signUp(page, kiran);
@@ -27,11 +27,17 @@ test("TEST-96: an email that is taken leads to signing in, and the form keeps wh
   await expect(page.getByLabel("Name")).toHaveValue(kiran.name);
   await expect(page.getByLabel("Password")).toHaveValue(kiran.password);
 
-  // The page that was wanted in the first place survives both forms.
+  // After both forms, the student still arrives at the page they first asked for.
   await page.getByRole("link", { name: "Sign in" }).click();
   await signIn(page, person("Rohan"));
   await expect(page.getByText(person("Rohan").name)).toBeVisible();
   await expect(page).toHaveURL("/profile?from=link");
+});
+
+test("a password that is too long is refused, not cut off without a word", async ({ page }) => {
+  await page.goto("/sign-up");
+  await signUp(page, { ...kiran, email: "long@campusride.example", password: "p".repeat(150) });
+  await expect(page.getByText("Please use a password with up to 128 characters.")).toBeVisible();
 });
 
 test("TEST-96: the page itself does not send a form that is incomplete", async ({ page }) => {

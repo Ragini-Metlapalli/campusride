@@ -70,14 +70,14 @@ test("a session does not say where someone signed in from", async () => {
   expect(await db.select().from(sessions)).toMatchObject([{ userId: priya.id, ipAddress: null, userAgent: null }]);
 });
 
-test("no network address is kept for longer than a day", async () => {
+test("a new attempt deletes all attempts that are older than a day", async () => {
   const [longGone, today, now] = [newAddress(), newAddress(), newAddress()];
   await countAttempt(longGone, { window: 60, max: limit });
   await wait(23 * 60 * 60);
   await countAttempt(today, { window: 60, max: limit });
   await wait(2 * 60 * 60);
 
-  // Many at once, because they all try to clean up.
+  // Several attempts at the same moment, because each of them deletes old ones.
   await Promise.all(Array.from({ length: 8 }, () => countAttempt(now, { window: 60, max: limit })));
   expect(await db.$count(attempts, eq(attempts.key, longGone))).toBe(0);
   expect(await db.$count(attempts, eq(attempts.key, today))).toBe(1);

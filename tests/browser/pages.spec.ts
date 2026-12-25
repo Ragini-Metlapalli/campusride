@@ -24,8 +24,9 @@ async function expectToFit(page: Page) {
 }
 
 /**
- * Changes the database right after proxy.ts has checked and extended the session, so that only the
- * page itself runs into it. The session is extended because its last visit was a while ago.
+ * Changes the database right after proxy.ts has checked the session, so that only the page itself
+ * fails or is slow. A trigger on the sessions table makes the change when proxy.ts extends the
+ * session. For that, the first statement makes the last visit look an hour older.
  */
 async function changeAfterSessionCheck({
   change,

@@ -10,7 +10,7 @@ import { cookieFrom, newAddress, request, sendSignIn, sendSignUp } from "./reque
 
 const kiran = { name: "Kiran Das", email: "kiran@campusride.example", password: "made-up-password" };
 
-// Only the ready-made accounts stay.
+// Deletes the accounts that a test created, and keeps the dummy accounts.
 afterEach(() => db.delete(users).where(notLike(users.id, "demo-%")));
 
 const accountOf = async (email: string) => (await db.select().from(users).where(eq(users.email, email)))[0];

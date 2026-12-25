@@ -52,7 +52,9 @@ export const settings = {
 
   signUp: {
     maxNameLength: 50,
+    maxEmailLength: 254,
     minPasswordLength: 8,
+    maxPasswordLength: 128,
   },
 
   placeSearch: {
