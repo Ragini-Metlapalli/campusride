@@ -1,0 +1,21 @@
+/* Only src/ is searched for class names, not the documents or the tests. */
+@import "tailwindcss" source("..");
+
+@theme {
+  --color-paper: #faf8f3;
+  --color-ink: #1f1b16;
+  --color-muted: #665e53;
+  --color-line: #e4ddd0;
+  /* The edge of something that can be filled in. Darker than a line, so that it is easy to find. */
+  --color-field: #8a8172;
+  --color-cab: #ffc629;
+  --color-cab-dark: #f0b400;
+  --color-danger: #a3231b;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

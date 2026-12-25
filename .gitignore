@@ -3,3 +3,21 @@
 
 # Screenshots and logs from the Playwright browser tool
 /.playwright-mcp/
+
+# Dependencies
+node_modules
+
+# Build output
+/.next/
+/next-env.d.ts
+*.tsbuildinfo
+
+# Environment variables with real values. The example has none, so it goes into Git
+.env*
+!.env.example
+
+# What the browser tests leave behind: saved sessions, screenshots, reports
+/test-results/
+
+# Vercel
+/.vercel/
