@@ -50,6 +50,17 @@ test("TEST-17 to TEST-21: a search finds the groups that fit, best first, and no
   });
 });
 
+test("each result says whether a ride keeps the student from joining it, also one that does not count for the search", async () => {
+  await group(["Priya", "Rohan"], { minutesLater: 17 * 60 });
+  const near = await group(["Ananya"], { minutesLater: 3 * 60 });
+  const far = await group(["Arjun"], { minutesLater: -60 });
+  const { close, yours } = await searchGroups(person("Rohan").id, wanted, new Date());
+  expect(yours).toEqual([]);
+  expect(close.map(({ id, hasRide }) => [id, hasRide])).toEqual([[far, false], [near, true]]);
+  await expect(joinGroup(person("Rohan").id, near)).rejects.toMatchObject({ status: 409 });
+  await joinGroup(person("Rohan").id, far);
+});
+
 test("TEST-22: groups that are full or past their closing time are not found", async () => {
   await group(["Priya", "Meera"], { seats: 2 });
   const closing = await group(["Ananya"], { minutesLater: -60 });

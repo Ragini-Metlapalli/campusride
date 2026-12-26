@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { POST as signInRoute } from "@/app/api/auth/sign-in/email/route";
 import { POST as signUpRoute } from "@/app/api/auth/sign-up/email/route";
 import { env } from "@/env";
+import { person } from "../steps/people";
 
 /** A network address that no other test uses, so that the tests do not share a limit. */
 export function newAddress() {
@@ -36,4 +37,9 @@ export function cookieFrom(response: Response) {
     .getSetCookie()
     .map((cookie) => cookie.split(";")[0])
     .join("; ");
+}
+
+/** Signs a dummy account in. Returns the headers with which it sends its next requests. */
+export async function signedIn(firstName: string) {
+  return { cookie: cookieFrom(await sendSignIn(person(firstName))) };
 }

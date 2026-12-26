@@ -49,10 +49,15 @@ export function seatsText(seatsLeft: number) {
 
 /** What someone may see of the people in a group (REQ-20). Everyone else sees only the organiser's name. */
 export function visibleTo(
-  viewer: { isMember: boolean; role: string },
+  viewer: { isMember: boolean; isOrganiser: boolean; role: string },
   { showsNumbers }: Pick<ReturnType<typeof groupState>, "showsNumbers">,
 ) {
-  return { names: viewer.isMember || viewer.role === "admin", numbers: viewer.isMember && showsNumbers };
+  return {
+    names: viewer.isMember || viewer.role === "admin",
+    numbers: viewer.isMember && showsNumbers,
+    /** Who asks to join, with their email address. */
+    requests: viewer.isOrganiser,
+  };
 }
 
 /** One person's share of the estimated fare, for example "₹334", rounded up to whole rupees (REQ-16). */

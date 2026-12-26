@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { POST as joinRoute } from "@/app/api/groups/[id]/join/route";
 import { POST as createRoute } from "@/app/api/groups/route";
 import { env } from "@/env";
@@ -12,45 +12,11 @@ import { createGroup, joinGroup } from "@/server/groups";
 import { changeMembers, membership } from "@/server/memberships";
 import { demoAccounts } from "../../scripts/demo-accounts";
 import { person } from "../steps/people";
-import { cookieFrom, request, sendSignIn } from "./requests";
+import { atOnce, clash, create, full, join, membersOf, startEachTestInTheMorning } from "./actions";
+import { request, signedIn } from "./requests";
 import { airport, moved, sampleTrip } from "./sample-trips";
 
-const morning = new Date(sampleTrip().departsAt.getTime() - 12 * hour);
-
-// Only the clock of the app stands still. The database and the network go on as usual.
-beforeEach(async () => {
-  vi.useFakeTimers({ toFake: ["Date"], now: morning });
-  await db.delete(memberships);
-  await db.delete(groups);
-});
-afterEach(() => void vi.useRealTimers());
-
-type Changes = Parameters<typeof sampleTrip>[0] & { seats?: number; fare?: number };
-/** The group counts as an older one, so that a test with many rounds does not run into the limit for one day. */
-async function create(organiser: string, { seats = 4, fare, ...trip }: Changes = {}) {
-  const id = await createGroup(person(organiser).id, { ...sampleTrip(trip), seats, fare });
-  await db.update(groups).set({ createdAt: sql`now() - interval '2 days'` }).where(eq(groups.id, id));
-  return id;
-}
-const join = (name: string, groupId: string) => joinGroup(person(name).id, groupId);
-const membersOf = async (groupId: string) =>
-  (await db.select().from(memberships).where(eq(memberships.groupId, groupId)).orderBy(memberships.id)).map(({ userId }) => userId);
-
-const clash = (...yourGroups: string[]) => ({
-  status: 409,
-  message: "You already have a ride for this trip.",
-  more: { yourGroups },
-});
-const full = { status: 409, message: "This group just filled up." };
-
-/** Starts all actions at once, and tells apart what worked and what was refused. */
-async function atOnce(actions: (() => Promise<unknown>)[]) {
-  const results = await Promise.allSettled(actions.map((action) => action()));
-  return {
-    done: results.filter(({ status }) => status === "fulfilled"),
-    refused: results.flatMap((result) => (result.status === "rejected" ? [result.reason] : [])),
-  };
-}
+startEachTestInTheMorning();
 
 test("TEST-24: the organiser has a seat from the start, and whoever joins gets the next one", async () => {
   const id = await create("Priya");
@@ -146,7 +112,7 @@ test("TEST-98: one student can start ten groups in a day, also when many request
   const { done, refused } = await atOnce(Array.from({ length: 14 }, (_, day) => () => start("Rohan", day)));
   expect(done).toHaveLength(10);
   expect(refused).toHaveLength(4);
-  const limit = { status: 429, message: "You’ve started 10 groups in one day, and that’s the most. Join one, or try again tomorrow." };
+  const limit = { status: 429, message: "You’ve reached the limit of 10 new groups a day. Join one, or try again tomorrow." };
   for (const reason of refused) expect(reason).toMatchObject(limit);
   expect(await db.$count(groups)).toBe(10);
 
@@ -282,7 +248,6 @@ test("when the database stops an action because of a deadlock, it is tried once 
   expect(attempts).toBe(3);
 });
 
-const signedIn = async (name: string) => ({ cookie: cookieFrom(await sendSignIn(person(name))) });
 const send = (body: unknown, headers = {}) =>
   createRoute(request("/api/groups", { method: "POST", body: JSON.stringify(body), headers }));
 const sendJoin = (id: string, headers = {}) =>
