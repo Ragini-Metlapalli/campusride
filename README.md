@@ -64,7 +64,7 @@ Each task needs its own folder, test database, and port. Only one of the two sho
 
 ## Deployment
 
-The live site is hosted on Vercel, and its database on Neon, a hosting service for PostgreSQL. [DEC-15](docs/DECISIONS.md#dec-15-technology) explains why these were chosen. As set in `vercel.json`, Vercel builds the site only from the `main` branch, and runs the pages and API routes in Singapore, close to the database. Each build first updates the tables of the live database.
+The live site is hosted on Vercel, and its database on Neon, a hosting service for PostgreSQL. [DEC-15](docs/DECISIONS.md#dec-15-technology) explains why these were chosen. As set in `vercel.json`, Vercel builds the site only from the `main` branch, and runs the pages and API routes in Singapore, close to the database. After a successful build, Vercel updates the tables of the live database, and then puts the new version online. If a build fails, nothing changes.
 
 The values of `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` for the live site are stored only in Vercel's settings. They do not belong in this repository or in a local file such as `.env.local`. The live site also needs `GEOAPIFY_API_KEY` in Vercel's settings, which can be the same key as the local one. If one of these values is missing, a deployment stops before it changes anything, and the site stays as it was.
 
