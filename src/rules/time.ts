@@ -49,13 +49,30 @@ export function formatDay(at: Date, now: Date) {
   return todayOrTomorrow(at, now) + formatDate(at);
 }
 
+/** For example "Tomorrow, Sun 27 Dec, 5:00 pm". */
+export function formatMoment(at: Date, now: Date) {
+  return `${formatDay(at, now)}, ${formatTime(at)}`;
+}
+
+/** The same for the middle of a sentence, for example "tomorrow, Sun 27 Dec, 5:00 pm". */
+export function inSentence(moment: string) {
+  return moment.replace(/^(Yesterday|Today|Tomorrow)/, (word) => word.toLowerCase());
+}
+
+/** How long ago something happened, for example "5 minutes ago" or "Yesterday, Fri 25 Dec, 6:10 pm". */
+export function formatAgo(at: Date, now: Date) {
+  const passed = now.getTime() - at.getTime();
+  if (passed < minute) return "Just now";
+  return passed < hour ? `${formatDuration(passed)} ago` : formatMoment(at, now);
+}
+
 /** The same with the full names, for example "Tomorrow, Sunday 27 December". */
 export function formatLongDay(at: Date, now: Date) {
   return todayOrTomorrow(at, now) + unbroken(longDateFormat.format(at));
 }
 
 function todayOrTomorrow(at: Date, now: Date) {
-  return { 0: "Today, ", 1: "Tomorrow, " }[calendarDaysBetween(now, at)] ?? "";
+  return { [-1]: "Yesterday, ", 0: "Today, ", 1: "Tomorrow, " }[calendarDaysBetween(now, at)] ?? "";
 }
 
 /**

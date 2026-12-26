@@ -6,6 +6,9 @@ import { toTrip, tripFields } from "./trips";
 const { minSeats, maxSeats, minFareRupees, maxFareRupees, closesHoursBeforeDeparture, contactHoursAfterDeparture } =
   settings.group;
 
+/** How students get into a group: at once, or only when the organiser says yes. It is never changed later (REQ-5). */
+export const joiningTypes = ["open", "approval"] as const;
+
 /** Whether a group could have this ID. An address can hold anything, even characters that the database refuses. */
 export function isGroupId(text: string) {
   return /^[a-z0-9-]{1,50}$/.test(text);
@@ -76,6 +79,10 @@ export function groupInput(now: Date) {
         departure: departure.refine((departsAt) => closingTime(departsAt) > now, tooSoon),
         seats: z.int(wrongSeats).min(minSeats, wrongSeats).max(maxSeats, wrongSeats),
         fare: z.int(wrongFare).min(minFareRupees, wrongFare).max(maxFareRupees, wrongFare).nullish(),
+        /** If nothing is chosen, the group is open. */
+        joining: z.enum(joiningTypes, "Choose who can join.").optional(),
+        /** How many waiting requests the student knows that they give up for this group (REQ-5). */
+        requestsToWithdraw: z.int().min(0).optional(),
       },
       "Tell us about your trip.",
     )

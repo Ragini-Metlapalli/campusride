@@ -13,7 +13,11 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { joiningTypes } from "@/rules/groups";
+import { notificationKinds } from "@/rules/notifications";
+import { requestStatuses } from "@/rules/requests";
 import { directions } from "@/rules/trips";
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -99,6 +103,7 @@ export const verifications = pgTable(
  */
 
 export const tripDirection = pgEnum("trip_direction", directions);
+export const joiningType = pgEnum("joining_type", joiningTypes);
 
 export const groups = pgTable(
   "groups",
@@ -120,6 +125,7 @@ export const groups = pgTable(
     seats: smallint("seats").notNull(),
     /** What the organiser expects the whole cab to cost, in rupees. */
     fare: integer("fare"),
+    joining: joiningType("joining").notNull().default("open"),
     createdAt,
   },
   (table) => [index("groups_departs_at_idx").on(table.departsAt)],
@@ -153,6 +159,63 @@ export const memberships = pgTable(
     unique("one_membership_per_group").on(table.groupId, table.userId),
     index("memberships_user_id_idx").on(table.userId),
   ],
+);
+
+export const requestStatus = pgEnum("request_status", requestStatuses);
+
+/**
+ * One row each time a student asks to join an approval-based group (REQ-7). A student who asks the same
+ * group again later gets a new one. That the time of a request has run out is not saved (DEC-20).
+ */
+export const requests = pgTable(
+  "requests",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    status: requestStatus("status").notNull().default("waiting"),
+    createdAt,
+  },
+  (table) => [
+    // The database itself refuses a second waiting request, even if there is a mistake in the app.
+    uniqueIndex("one_waiting_request_per_group")
+      .on(table.groupId, table.userId)
+      .where(sql`${table.status} = 'waiting'`),
+    index("requests_group_id_idx").on(table.groupId),
+    index("requests_user_id_idx").on(table.userId),
+  ],
+);
+
+export const notificationKind = pgEnum("notification_kind", notificationKinds);
+
+/**
+ * One row for each person who is told about something (REQ-17). It holds what happened. wordsFor in
+ * src/rules/notifications.ts turns that into text.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    /** Who is told. */
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    kind: notificationKind("kind").notNull(),
+    /** Who asked or joined, or the organiser who said yes or no. Empty if it is only about the reader. */
+    personId: text("person_id").references(() => users.id),
+    /** The IDs of the other groups that the reader had asked, if those requests ended with it (REQ-8). */
+    withdrawnFrom: text("withdrawn_from").array().notNull().default([]),
+    isRead: boolean("is_read").notNull().default(false),
+    createdAt,
+  },
+  (table) => [index("notifications_user_id_idx").on(table.userId)],
 );
 
 /** One row for each attempt that counts towards a limit, such as a sign-in. */
