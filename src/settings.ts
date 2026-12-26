@@ -60,5 +60,12 @@ export const settings = {
     maxSuggestions: 5,
     perStudentPerMinute: 30,
     perStudentPerDay: 200,
+    /**
+     * From one network address, so that nobody gets further by creating many accounts. Higher,
+     * because everyone on campus can share one address. The free plan answers 3,000 questions a day,
+     * and a search asks three, so one address cannot use up all.
+     */
+    perAddressPerMinute: 100,
+    perAddressPerDay: 700,
   },
 } as const;

@@ -1,0 +1,48 @@
+/* What MapLibre needs to look like the rest of the site. Loaded together with the map. */
+
+.pin-map .maplibregl-canvas:focus-visible {
+  /* The map cuts off everything outside its frame. */
+  outline-offset: -3px;
+}
+
+.pin-map-pin {
+  width: 44px;
+  height: 52px;
+  background: url("./pin.svg") bottom center / 36px 44px no-repeat;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3));
+}
+
+.pin-map-pin.maplibregl-marker-draggable {
+  /* A finger on the pin moves the pin, and does not scroll the page. */
+  touch-action: none;
+}
+
+/* Big enough for a finger. */
+.pin-map .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+
+.pin-map .maplibregl-ctrl-group {
+  border-radius: 8px;
+}
+
+.pin-map .maplibregl-ctrl-group button:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--color-ink);
+}
+
+/* One line, also on a phone. */
+.pin-map .maplibregl-ctrl-attrib {
+  background: rgb(255 255 255 / 0.8);
+  font-size: 10px;
+  line-height: 18px;
+}
+
+.pin-map .maplibregl-ctrl-attrib a {
+  color: var(--color-muted);
+}
+
+/* Naming OpenFreeMap is optional. OpenMapTiles and OpenStreetMap have to be named. */
+.pin-map .maplibregl-ctrl-attrib a[href*="openfreemap"] {
+  display: none;
+}

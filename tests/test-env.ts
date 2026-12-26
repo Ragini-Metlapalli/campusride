@@ -16,3 +16,10 @@ if (!url || !["localhost", "127.0.0.1"].includes(url.hostname) || !url.pathname.
   );
 }
 process.env.DATABASE_URL = address;
+
+// The tests answer place searches themselves. If one ever asks the real service by accident, it gets no
+// answer with this key.
+process.env.GEOAPIFY_API_KEY = "key-for-tests";
+
+// Like the live server. On a computer in India, nobody would notice a time that is not turned into Indian time.
+process.env.TZ = "UTC";
