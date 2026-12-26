@@ -4,10 +4,10 @@ This document lists test scenarios and edge cases with their expected results, a
 
 ## How to read this
 
-- **Rule** tests run against a separate PostgreSQL in Docker, never against a live database.
-- **Browser** tests act as real people in a browser, on a local copy, signed in with the dummy accounts.
+- **Rule** tests call the code directly, without a browser. They run against a separate PostgreSQL in Docker, never against a live database.
+- **Browser** tests use a local copy of the site in a real browser, as a person would, signed in with the dummy accounts.
 - **Phone** tests are done by hand in a phone's browser, on the deployed site.
-- **Phase** refers to [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). A test with several phases covers something that grows, and each phase runs its own part.
+- **Phase** refers to [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). A test with several phases covers something that grows from phase to phase, and each phase runs its own part.
 - **Result** is "Not run", or the outcome with its date, how it was run, and what was seen.
 
 After every test with simultaneous actions, the number of seats taken must equal the number of confirmed members.
@@ -20,13 +20,14 @@ Covers [REQ-1](PRODUCT_REQUIREMENTS.md#req-1-signing-in) and [REQ-2](PRODUCT_REQ
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-1 | A dummy student signs in, closes the browser, comes back, and then signs out | Still signed in after coming back, with the same profile. After signing out, they have to sign in again | Browser | 1 | Not run |
-| TEST-2 | Sign in with a wrong password, then with an unknown email address, then keep trying | Both are refused with the same message. After the limit, attempts are blocked, and the message says when to try again | Rule, browser | 1 | Not run |
-| TEST-3 | Open a page, and call the API, while signed out | The page sends them to sign in, and then on to where they wanted to go. The API refuses. No data is returned | Rule, browser | 1 | Not run |
-| TEST-4 | Try to register a new account through the API | Refused. No account is created | Rule | 1 | Not run |
-| TEST-5 | Check every phone number in the demo data | None of them can be a real Indian mobile number | Rule | 1 | Not run |
-| TEST-6 | A dummy account tries to change its profile | The page offers no way to do it, and the API refuses | Rule, browser | 1 | Not run |
-| TEST-7 | Run the demo data script twice, and then against a database without the demo mark | The first two runs give the same data, and the mark is still there. The third refuses and changes nothing | Rule | 1 | Not run |
+| TEST-1 | A dummy student signs in, closes the browser, comes back, and then signs out | Still signed in after coming back, with the same profile. After signing out, they have to sign in again | Browser | 1 | Pass on 26 December 2026 with `npm run check`. A browser that keeps its data in a folder was closed and opened again: still signed in, with the same profile. After signing out, the profile asked to sign in. The seven days were checked by moving the last visit into the past |
+| TEST-2 | Sign in with a wrong password, then with an unknown email address, then keep trying | Both are refused with the same message. After the limit, attempts are blocked, and the message says when to try again | Rule, browser | 1 | Pass on 26 December 2026 with `npm run check`. Both got the same answer. Attempt 21 within a minute was blocked, also with the right password, and the message gave the seconds. Of 35 attempts at the same moment, exactly 20 got through. A steady 12 a minute for five minutes was never blocked. The limit also held on the live site, although every attempt there claimed to come from a different address |
+| TEST-3 | Open a page, and call the API, while signed out | The page sends them to sign in, and then on to where they wanted to go. The API refuses. No data is returned | Rule, browser | 1 | Pass on 26 December 2026 with `npm run check`. The profile and unknown addresses led to the sign-in page, and signing in led on to them. The API answered 401 with nothing but a message |
+| TEST-4 | Sign up through the API, and ask for the administrator role, a real phone number, and an ID of one's own | The account is an ordinary student's, with a phone number that cannot exist. Before DEC-21 introduced the sign-up, the expected result was that every sign-up is refused | Rule | 1 | Pass on 26 December 2026 with `npm run check`. Everything that was sent along was dropped |
+| TEST-5 | Check every phone number in the demo data | None of them can be a real Indian mobile number | Rule | 1 | Pass on 26 December 2026 with `npm run check`. All twelve numbers have 10 digits and start with 0 |
+| TEST-6 | A dummy account tries to change its profile | The page offers no way to do it, and the API refuses | Rule, browser | 1 | Pass on 26 December 2026 with `npm run check`. The page has no field, button, or link for it. Every address of Better Auth except signing up, in, and out answered 404, and the profile stayed the same |
+| TEST-7 | Run the demo data script twice, and then against a database that is not marked as a demo database | The first two runs give the same data, and the mark is still there. In the third, the safety check stops the script, and nothing changes | Rule | 1 | Pass on 26 December 2026 with `npm run check`. Both resets gave the same people and kept the mark. Without the mark, the reset refused, and every row stayed as it was |
+| TEST-96 | A student signs up, signs out, and signs in again. Then someone tries an email address that is taken, a password that is too short, and a name that is missing or contains code | The first works from start to finish. The others are refused with a message that says what to change, the form keeps the input, and nothing is saved | Rule, browser | 1 | Pass on 26 December 2026 with `npm run check`. 19 kinds of wrong input were refused, and 13 names in many languages accepted. Of five sign-ups with one address at the same moment, one got through. A failure halfway left nothing behind. The account behind a taken address stayed as it was. Signing up, out, and in also worked on the live site, on a computer and at the size of a phone |
 
 ### Real students
 
@@ -100,7 +101,7 @@ Covers [REQ-7](PRODUCT_REQUIREMENTS.md#req-7-asking-an-approval-based-group).
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
 | TEST-29 | Ask to join, then get approved | The student is told the deadline and what the organiser will see. The organiser sees the name and email address. After approval, the student is confirmed and told | Browser | 3 | Not run |
-| TEST-30 | A join, not a request, is sent straight to the API for an approval-based group | Refused. The student is not confirmed | Rule | 3 | Not run |
+| TEST-30 | A student calls the API directly to join an approval-based group, without asking first | Refused. The student is not confirmed | Rule | 3 | Not run |
 | TEST-31 | Reject a student who has other requests waiting | Only this request is rejected. The others keep waiting | Rule | 3 | Not run |
 | TEST-32 | Approve when the group is full | Refused with a message. The request keeps waiting | Rule | 3 | Not run |
 | TEST-33 | A rejected student asks again, and a student who withdrew asks again | The first is refused, the second is accepted | Rule | 3 | Not run |
@@ -114,7 +115,7 @@ Covers [REQ-8](PRODUCT_REQUIREMENTS.md#req-8-one-group-per-journey).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-37 | A member sends a join and a create for the same journey straight to the API, without having agreed to a swap | Both are refused, with a link to their group | Rule | 2 | Not run |
+| TEST-37 | A member calls the API directly to join and to create another group for the same journey, without having agreed to a swap | Both are refused, with a link to their group | Rule | 2 | Not run |
 | TEST-38 | Two groups 3.8 km and 15 hours apart both fit one search. The student joins one, then tries the other | They count as the same journey. The same holds when the places are hundreds of km from the campus | Rule | 2 | Not run |
 | TEST-39 | The student is in a group, and tries one 4.2 km away, and one at the same place 16 hours 10 minutes later | Both are allowed, because they are different journeys | Rule | 2 | Not run |
 | TEST-40 | One student joins two open groups for the same journey at the same moment | Exactly one confirmation | Rule | 2 | Not run |
@@ -156,7 +157,7 @@ Covers [REQ-11](PRODUCT_REQUIREMENTS.md#req-11-changing-removing-and-cancelling)
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
 | TEST-57 | The organiser changes the time and the place while alone, while a request is waiting, after it is withdrawn, and after someone joined | Allowed, refused, allowed, refused | Rule, browser | 4 | Not run |
-| TEST-58 | An organiser who is alone changes their group so that it matches another group they are in, then a request they have waiting | Both are refused, naming the group or the request | Rule | 4 | Not run |
+| TEST-58 | An organiser who is alone changes their group so that it is for the same journey as another group they are in, then as a request they have waiting | Both are refused, naming the group or the request | Rule | 4 | Not run |
 | TEST-59 | An organiser who is alone changes the time after the closing time, with an expired request | Refused. The expired request can never be approved | Rule | 4 | Not run |
 | TEST-60 | A student whose group has departed changes another group of theirs to the same place and day | Allowed, because the departed group no longer counts | Rule | 4 | Not run |
 | TEST-61 | An organiser who is alone moves the group to 10 minutes from now, into the past, and to a place inside the campus area | All are refused | Rule | 4 | Not run |
@@ -241,7 +242,7 @@ Covers [REQ-21](PRODUCT_REQUIREMENTS.md#req-21-errors-and-usability).
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
 | TEST-82 | Seats 1, 7, or 2.5, a fare of 0, below 0, or above its limit, text in number fields, and text above its limit, sent straight to the API | Refused with a message. Nothing is saved | Rule | 2 | Not run |
-| TEST-83 | Open every page on a phone-sized screen, while it is loading, and with nothing to show | Everything can be read and used, and each state says what is going on | Browser | 1, 2, 3, 4, 5 | Not run |
+| TEST-83 | Open every page on a phone-sized screen, while it is loading, and with nothing to show | Everything can be read and used, and each state says what is going on | Browser | 1, 2, 3, 4, 5 | Phase 1: pass on 26 December 2026 with `npm run check`. Every page at 1280 by 720 and at the size of a Pixel 7, also with a slow database, without a phone number, when a page fails, and without the database. Later phases: not run |
 | TEST-84 | Two students on two phones: create, find, join, chat, book | It works from start to finish on the deployed site | Phone | 6 | Not run |
 
 ### Travel periods
