@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { groupState, share } from "@/rules/groups";
+import { groupState, shareOf } from "@/rules/groups";
 import { hour, minute } from "@/rules/time";
 import { sampleTrip } from "./sample-trips";
 
@@ -29,8 +29,14 @@ test("TEST-12: 24 hours after departure, the phone numbers are hidden again", ()
   }
 });
 
-test("TEST-74: everyone's share of the fare is rounded up", () => {
-  expect(share(1200, 4)).toBe("₹300");
-  expect(share(1000, 3)).toBe("₹334");
-  expect(share(50_000, 1)).toBe("₹50,000");
+test("TEST-74: everyone's share of the fare is rounded up, and counts only those who are in or could still get in", () => {
+  const read = (fare: number, members: number, who: "member" | "could get in" | "neither") => {
+    const { people, before, amount, after } = shareOf(fare, members, { isMember: who === "member", couldGetIn: who === "could get in" });
+    return [before + amount + after, people];
+  };
+  expect(read(1200, 4, "member")).toEqual(["Your share: about ₹300", 4]);
+  expect(read(1000, 2, "could get in")).toEqual(["Your share: about ₹334", 3]);
+  expect(read(1000, 2, "neither")).toEqual(["About ₹500 each", 2]);
+  expect(read(50_000, 1, "member")).toEqual(["Your share: about ₹50,000", 1]);
+  expect(read(50_000, 1, "neither")).toEqual(["About ₹50,000", 1]);
 });

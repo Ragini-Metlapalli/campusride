@@ -6,6 +6,7 @@ import { settings } from "@/settings";
 import { inputStyle, Problem } from "./field";
 import { PinMap } from "./pin-map";
 import { byHand, PlaceList, type Entry } from "./place-list";
+import { useDraft } from "./use-draft";
 import { useSuggestions } from "./use-suggestions";
 
 /**
@@ -13,11 +14,14 @@ import { useSuggestions } from "./use-suggestions";
  * until someone chooses a suggestion or sets the pin. "problem" says what is wrong with it.
  */
 export function PlaceField({
+  draftName,
   label,
   value,
   onChange,
   problem,
 }: {
+  /** Under which name the browser remembers what is only typed, or nothing if it should not. See useDraft. */
+  draftName?: string;
   label: string;
   value: Place | null;
   onChange: (value: Place | null) => void;
@@ -25,14 +29,17 @@ export function PlaceField({
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [typed, setTyped] = useState("");
+  /**
+   * What the student has done here, if anything. "isByHand" means that they set the pin, so the text is only
+   * the name of the place, and nothing is searched.
+   */
+  const [entered, setEntered] = useState<{ typed: string; isByHand: boolean }>();
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState<Entry>();
-  /** The student sets the pin, so the text is only the name of the place, and nothing is searched. */
-  const [isByHand, setIsByHand] = useState(false);
   /** While someone changes the text, the map is only hidden, so that it continues where it was. */
   const [hadMap, setHadMap] = useState(false);
 
+  const { typed, isByHand } = entered ?? { typed: "", isByHand: false };
   const text = value?.name ?? typed;
   const hasMap = isByHand || value !== null;
   const { places, message, isSearching, isFromServer } = useSuggestions(isOpen ? text : "");
@@ -52,37 +59,40 @@ export function PlaceField({
     setActive(undefined);
   }
 
+  useDraft(draftName, entered, setEntered);
+
   // On a slow phone, someone can be typing before this code has loaded, also over a place from the address.
   const catchUp = useEffectEvent(() => {
     const early = input.current!.value;
     if (value?.name === early) return;
-    setTyped(early);
+    if (early) setEntered({ typed: early, isByHand: false });
     if (value) onChange(null);
     if (document.activeElement === input.current) open();
   });
   useEffect(() => catchUp(), []);
 
   function type(newText: string) {
-    setTyped(newText);
+    setEntered({ typed: newText, isByHand });
     setActive(undefined);
     open();
-    if (value) onChange(isByHand ? { ...value, name: newText } : null);
+    if (!value) return;
+    setHadMap(true);
+    onChange(isByHand ? { ...value, name: newText } : null);
   }
 
   function choose(entry: Entry) {
     close();
     setHadMap(true);
     if (entry === byHand) {
-      setIsByHand(true);
+      setEntered({ typed, isByHand: true });
     } else {
-      setTyped(entry.name);
+      setEntered({ typed: entry.name, isByHand: false });
       onChange({ name: entry.name, latitude: entry.latitude, longitude: entry.longitude });
     }
   }
 
   function startAgain() {
-    setTyped("");
-    setIsByHand(false);
+    setEntered({ typed: "", isByHand: false });
     setIsOpen(true);
     onChange(null);
     input.current?.focus();

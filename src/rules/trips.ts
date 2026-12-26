@@ -105,7 +105,7 @@ export function reasonsFor(group: Trip, wanted: Trip) {
   const difference = group.departsAt.getTime() - wanted.departsAt.getTime();
   const time =
     difference === 0
-      ? "Leaves at your time"
+      ? "Leaves exactly at your time"
       : `Leaves ${formatDuration(Math.abs(difference))} ${difference > 0 ? "after" : "before"} your time`;
 
   const isFromCampus = group.direction === "from_campus";

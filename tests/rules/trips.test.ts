@@ -69,7 +69,7 @@ test("on the way to campus, the pickup is at the place", () => {
   const toCampus = { direction: "to_campus" } as const;
   const found = group({ ...toCampus, place: moved(airport, { north: 1.5 }) });
   expect(reasonsFor(found, sampleTrip(toCampus))).toEqual({
-    time: "Leaves at your time",
+    time: "Leaves exactly at your time",
     place: "1.5 km from your pickup",
   });
 });

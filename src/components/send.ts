@@ -1,7 +1,7 @@
 import { noConnection, serverProblem } from "@/messages";
 import type { Problems } from "@/rules/problems";
 
-type Answer = { message: string; problems?: Problems; yourGroups?: string[]; id?: string };
+type Answer = { message: string; problems?: Problems; yourGroups?: string[]; requestsToWithdraw?: number; id?: string };
 
 /** Sends something to our API. If anything goes wrong, "message" says what, in words for the user. */
 export async function send(address: string, body: object = {}) {

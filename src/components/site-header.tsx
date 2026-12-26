@@ -9,7 +9,7 @@ export function SiteHeader({ homePath, children }: { homePath: string; children?
   return (
     <>
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-4 px-4">
+        <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-2 px-4 sm:gap-4">
           <Link href={homePath} className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
             <Image src={icon} alt="" className="size-8" />
             CampusRide

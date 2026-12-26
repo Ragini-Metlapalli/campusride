@@ -60,9 +60,20 @@ export function visibleTo(
   };
 }
 
-/** One person's share of the estimated fare, for example "₹334", rounded up to whole rupees (REQ-16). */
-export function share(fare: number, people: number) {
-  return rupees(Math.ceil(fare / people));
+/**
+ * What a cab costs the person who is looking, in the pieces of a sentence such as "Your share: about ₹334"
+ * (REQ-16). Someone who could still get in is counted as if they were in already. Everyone else reads
+ * what the members pay.
+ */
+export function shareOf(fare: number, members: number, { isMember, couldGetIn }: { isMember: boolean; couldGetIn: boolean }) {
+  const people = members + (couldGetIn ? 1 : 0);
+  const isYours = isMember || couldGetIn;
+  return {
+    people,
+    before: isYours ? "Your share: about " : "About ",
+    amount: rupees(Math.ceil(fare / people)),
+    after: isYours || people === 1 ? "" : " each",
+  };
 }
 
 export function rupees(amount: number) {

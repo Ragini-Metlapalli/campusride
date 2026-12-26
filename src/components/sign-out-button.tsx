@@ -1,19 +1,37 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LANDING_PATH } from "@/rules/paths";
 import { send } from "./send";
+import { forgetAllDrafts } from "./use-draft";
+
+function leave() {
+  forgetAllDrafts();
+  // A full page load, so that no private page stays in the browser's memory.
+  window.location.assign(LANDING_PATH);
+}
 
 export function SignOutButton() {
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const otherTabs = useRef<BroadcastChannel>(null);
+
+  // Signing out counts for all tabs. Otherwise, the next person at this computer would find the pages of this
+  // one in them, and what was entered there.
+  useEffect(() => {
+    const channel = new BroadcastChannel("signed-out");
+    channel.onmessage = leave;
+    otherTabs.current = channel;
+    return () => channel.close();
+  }, []);
 
   async function signOut() {
+    if (state === "busy") return;
     setState("busy");
     const { ok } = await send("/api/auth/sign-out");
 
-    // A full page load, so that no private page stays in the browser's memory.
-    if (ok) window.location.assign(LANDING_PATH);
-    else setState("failed");
+    if (!ok) return setState("failed");
+    otherTabs.current!.postMessage("signed out");
+    leave();
   }
 
   // The message goes away by itself. Whoever tries again gets a new one for the full time.
@@ -28,10 +46,10 @@ export function SignOutButton() {
       <button
         type="button"
         onClick={signOut}
-        disabled={state === "busy"}
-        className="min-h-11 rounded-lg px-3 font-medium hover:bg-paper disabled:opacity-60"
+        aria-disabled={state === "busy"}
+        className="min-h-11 rounded-lg px-2 font-medium whitespace-nowrap hover:bg-paper aria-disabled:cursor-wait aria-disabled:opacity-60 sm:px-3"
       >
-        {state === "busy" ? "Signing out…" : "Sign out"}
+        Sign out
       </button>
       {/* Below the header, where there is room for it, and for the notice that there is no connection. */}
       <span

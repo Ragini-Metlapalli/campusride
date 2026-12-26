@@ -10,6 +10,7 @@ import { buttonStyles } from "./button-styles";
 import { CampusEnd } from "./campus-end";
 import { Field, Problem } from "./field";
 import { PlaceField } from "./place-field";
+import { useDraft } from "./use-draft";
 import { useEarlyInput } from "./use-early-input";
 import { useIsReady } from "./use-is-ready";
 import { useProblems } from "./use-problems";
@@ -21,11 +22,13 @@ const directionNames: Record<Direction, string> = { from_campus: "From campus", 
  * It also starts with the trip in the address, so that Back and reloading bring back what was entered.
  */
 export function TripSearch({
+  userId,
   isAboveResults = false,
   firstProblems = {},
   dates,
   now,
 }: {
+  userId: string;
   /** Whether the form is folded up above the results of its trip. Otherwise, it is a page of its own. */
   isAboveResults?: boolean;
   firstProblems?: Problems;
@@ -39,6 +42,7 @@ export function TripSearch({
     const { departure, ...rest } = readTrip(Object.fromEntries(address));
     return { ...rest, departure: { ...departure, date: departure.date || dates.first } };
   });
+  const [isChanged, setIsChanged] = useState(false);
   const { form, problems, show, clear } = useProblems(firstProblems);
   const [isBusy, startSearch] = useTransition();
   const isReady = useIsReady();
@@ -53,16 +57,25 @@ export function TripSearch({
 
   function change(changes: Partial<TripDraft>) {
     setTrip((before) => ({ ...before, ...changes }));
+    setIsChanged(true);
     for (const field of Object.keys(changes)) clear(field);
   }
 
-  useEarlyInput(form, (read) =>
+  // For this address, because a link such as "Change" leads to the form with a trip of its own. The form above
+  // the results remembers nothing. It always belongs to the results.
+  const draftName = isAboveResults ? undefined : `${userId} ${SEARCH_PATH}?${address}`;
+  const forgetDraft = useDraft(draftName, isChanged ? trip : undefined, (draft) => {
+    setTrip(draft);
+    show({});
+  });
+  useEarlyInput(form, ({ direction, date, time }) => {
     setTrip((before) => ({
       ...before,
-      direction: read("direction") === "to_campus" ? "to_campus" : "from_campus",
-      departure: { date: read("date"), time: read("time") },
-    })),
-  );
+      direction: directions.find((each) => each === direction) ?? before.direction,
+      departure: { date: date ?? before.departure.date, time: time ?? before.departure.time },
+    }));
+    setIsChanged(true);
+  });
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,6 +87,8 @@ export function TripSearch({
     if (!isAboveResults) {
       // So that Back leads to the form as it is now, and not to an empty one.
       window.history.replaceState(null, "", editPath(trip));
+      forgetDraft();
+      setIsChanged(false);
     } else if (results === withTrip(SEARCH_PATH, readTrip(Object.fromEntries(address)))) {
       // Nothing has changed, so the results below the form are the answer already. The focus brings them into view.
       const fold = form.current!.closest("details")!;
@@ -89,6 +104,7 @@ export function TripSearch({
     <CampusEnd key="campus" label={isFromCampus ? "From" : "To"} value={campusPoint} />,
     <PlaceField
       key="place"
+      draftName={draftName && `${draftName} place`}
       label={isFromCampus ? "Where to?" : "Where from?"}
       value={place}
       onChange={(newPlace) => change({ place: newPlace })}
@@ -97,7 +113,7 @@ export function TripSearch({
   ];
 
   return (
-    <form ref={form} noValidate onSubmit={submit} className="grid gap-5">
+    <form ref={form} noValidate autoComplete="off" onSubmit={submit} className="grid gap-5">
       <fieldset>
         <legend className="sr-only">Which way are you going?</legend>
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-line p-1">

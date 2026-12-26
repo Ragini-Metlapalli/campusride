@@ -23,6 +23,7 @@ export function AccountForm({ kind, nextPath }: { kind: Kind; nextPath: string }
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isBusy) return;
     const form = new FormData(event.currentTarget);
     setIsBusy(true);
     setProblem("");
@@ -66,7 +67,7 @@ export function AccountForm({ kind, nextPath }: { kind: Kind; nextPath: string }
       <div role="alert" className="font-medium text-danger empty:hidden">
         {problem}
       </div>
-      <button type="submit" disabled={!isReady || isBusy} className={buttonStyles.primary}>
+      <button type="submit" disabled={!isReady} aria-disabled={isBusy} className={buttonStyles.primary}>
         {isBusy ? busyButton : button}
       </button>
     </form>

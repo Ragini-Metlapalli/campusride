@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { eq, sql } from "drizzle-orm";
-import { groupPath, NEW_GROUP_PATH, SEARCH_PATH } from "@/rules/paths";
+import { findCommonPlaces } from "@/rules/common-places";
+import { groupPath, NEW_GROUP_PATH, NOTIFICATIONS_PATH, SEARCH_PATH, TRIPS_PATH } from "@/rules/paths";
 import { day, toIndianTime } from "@/rules/time";
 import { editPath, withTrip } from "@/rules/trip-address";
 import { db } from "@/server/db";
-import { users } from "@/server/db/schema";
-import { createGroup } from "@/server/groups";
-import { confirmStudent } from "@/server/memberships";
+import { requests, users } from "@/server/db/schema";
+import { createGroup, joinGroup } from "@/server/groups";
+import { rejectRequest } from "@/server/requests";
 import { settings } from "@/settings";
 import { dateIn, join, openResults, resetGroups, tripAt, tripTomorrow } from "../steps/groups";
 import { person, savedSession } from "../steps/people";
@@ -25,6 +26,10 @@ async function expectToFit(page: Page) {
   expect(content, "nothing sticks out sideways").toBeLessThanOrEqual(screen);
   expect(await overlapping(page), "nothing lies on top of something else").toEqual([]);
   expect(await cutOff(page), "every hint in a field can be read to its end").toEqual([]);
+  // The header has the least room of all. A second line would make the button higher.
+  for (const signOut of await page.getByRole("button", { name: "Sign out" }).all()) {
+    expect((await signOut.boundingBox())!.height, "the button in the header has one line").toBe(44);
+  }
 
   // Big enough for a finger, apart from the small print with the credits on a map. The circle of a
   // radio button is hidden, and its label is what people press.
@@ -207,7 +212,7 @@ test.describe("signed in", () => {
     await resetGroups();
     const pages = [
       ["demo-airport-last-seat", "1 seat left"],
-      ["demo-yesvantpur-full", "This one’s full"],
+      ["demo-yesvantpur-full", "This cab is full"],
       ["demo-last-week", "That was your ride"],
     ] as const;
     for (const [id, text] of pages) {
@@ -242,6 +247,36 @@ test.describe("signed in", () => {
     await ananya.close();
   });
 
+  test("asking to join, the answer of the organiser, and the notifications", async ({ page, browser }) => {
+    await resetGroups();
+    await page.goto(groupPath("demo-station-early"));
+    await expect(page.getByRole("button", { name: "Request to join" })).toBeVisible();
+    await expectToFit(page);
+    await page.getByRole("button", { name: "Request to join" }).click();
+    await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
+    await expectToFit(page);
+    await page.goto(TRIPS_PATH);
+    await expect(page.getByText(/^Waiting for a reply until/)).toBeVisible();
+    await expectToFit(page);
+
+    const karthik = await (await browser.newContext({ storageState: savedSession("Karthik") })).newPage();
+    await showEmptyMap(karthik);
+    await karthik.goto(groupPath("demo-station-early"));
+    await expect(karthik.getByRole("button", { name: /^Accept/ })).toHaveCount(2);
+    await expectToFit(karthik);
+    await karthik.goto(NOTIFICATIONS_PATH);
+    await expect(karthik.getByRole("heading", { name: "Notifications" })).toBeVisible();
+    await expect(karthik).toHaveTitle("Notifications · CampusRide");
+    await expectToFit(karthik);
+    await karthik.context().close();
+
+    const ananya = await (await browser.newContext({ storageState: savedSession("Ananya") })).newPage();
+    await ananya.goto(NOTIFICATIONS_PATH);
+    await expect(ananya.getByRole("heading", { name: "Nothing new yet" })).toBeVisible();
+    await expectToFit(ananya);
+    await ananya.context().close();
+  });
+
   test("nothing overlaps or sticks out at any width, also with a very long name", async ({ page }) => {
     await resetGroups();
     const longName = "https://maps.example/".padEnd(settings.text.maxPlaceName, "a");
@@ -250,7 +285,7 @@ test.describe("signed in", () => {
     await db.update(users).set({ name: `𝓜${"e".repeat(settings.signUp.maxNameLength - 2)}` }).where(eq(users.id, meera.id));
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (entry) => entry.type() === "error" && errors.push(entry.text()));
-    const trip = { ...tripAt(9 * day), place: { ...tripAt(0).place, name: longName } };
+    const trip = { ...tripAt(40 * day), place: { ...tripAt(0).place, name: longName } };
     const id = await createGroup(person("Meera").id, { ...trip, seats: 6, fare: 12_345 });
     const sameTrip = withTrip(SEARCH_PATH, { ...tripTomorrow(), departure: toIndianTime(trip.departsAt) });
     const addresses = [
@@ -259,18 +294,23 @@ test.describe("signed in", () => {
       [sameTrip, "1 group going your way"],
       [SEARCH_PATH, "Where are you going?"],
       [withTrip(NEW_GROUP_PATH, tripTomorrow()), "Start a group"],
-      ["/trips", "My trips"],
+      [TRIPS_PATH, "My trips"],
+      [groupPath("demo-station-early"), "Cab to KSR Bengaluru Railway Station"],
+      [withTrip(SEARCH_PATH, { ...tripTomorrow(), place: findCommonPlaces("ksr")[0]!, departure: { date: dateIn(2), time: "18:00" } }), "3 groups going your way"],
     ] as const;
+    async function expectToFitEverywhere(what: string) {
+      for (const width of [320, 360, 640, 768, 1280]) {
+        await page.setViewportSize({ width, height: 700 });
+        await test.step(`${what.slice(0, 40)} at ${width} pixels`, () => expectToFit(page));
+      }
+    }
     for (const [address, heading] of addresses) {
       await page.goto(address);
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-      for (const width of [320, 360, 640, 768, 1280]) {
-        await page.setViewportSize({ width, height: 700 });
-        await test.step(`${address.slice(0, 40)} at ${width} pixels`, () => expectToFit(page));
-      }
+      await expectToFitEverywhere(address);
     }
     // The same name in the results of someone who is in that group.
-    await db.transaction((tx) => confirmStudent(tx, person("Priya").id, { ...trip, id }, new Date()));
+    await joinGroup(person("Priya").id, id);
     await page.goto(sameTrip);
     await expect(page.getByText("You already have a ride for this trip.")).toBeVisible();
     await expectToFit(page);
@@ -278,8 +318,41 @@ test.describe("signed in", () => {
     await page.goto(groupPath(id));
     await expect(page.getByText("𝓜", { exact: true })).toBeVisible();
     await expectToFit(page);
+    // Whoever asks reads the name of the organiser in every step.
+    const asked = await createGroup(meera.id, { ...tripAt(20 * day), joining: "approval", seats: 4 });
+    await page.goto(groupPath(asked));
+    for (const step of ["Request to join", "Cancel request"]) {
+      await expect(page.getByRole("button", { name: step })).toBeVisible();
+      await expectToFitEverywhere(step);
+      if (step === "Request to join") await page.getByRole("button", { name: step }).click();
+    }
+    const [request] = await db.select().from(requests).where(eq(requests.groupId, asked));
+    await rejectRequest(meera.id, String(request!.id));
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Not this time" })).toBeVisible();
+    await expectToFitEverywhere("After a no");
+    await page.goto(NOTIFICATIONS_PATH);
+    await expect(page.getByText("declined your request")).toBeVisible();
+    await expectToFitEverywhere("Notifications");
     expect(errors).toEqual([]);
     await db.update(users).set({ name: meera.name }).where(eq(users.id, meera.id));
+  });
+
+  test("in the header, nothing lies on top of something else on the smallest phone, also while signing out", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/profile");
+    const signOut = page.getByRole("button", { name: "Sign out" });
+    const parts = [page.getByRole("link", { name: "CampusRide" }), page.getByRole("link", { name: /^Notifications/ }), signOut];
+    async function expectInOrder(when: string) {
+      const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
+      expect(boxes[0]!.x + boxes[0]!.width, when).toBeLessThanOrEqual(boxes[1]!.x);
+      expect(boxes[1]!.x + boxes[1]!.width, when).toBeLessThanOrEqual(boxes[2]!.x);
+    }
+    await expectInOrder("at first");
+    await page.route("**/sign-out", () => {});
+    await signOut.click();
+    await expect(signOut).toBeDisabled();
+    await expectInOrder("while signing out");
   });
 
   test("an unknown address says so and leads back", async ({ page }) => {

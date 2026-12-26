@@ -6,7 +6,7 @@ import { GroupForm } from "@/components/group-form";
 import { RouteLine } from "@/components/route-line";
 import { timeBeforeDeparture } from "@/rules/groups";
 import { SEARCH_PATH } from "@/rules/paths";
-import { formatDay, formatTime } from "@/rules/time";
+import { formatMoment } from "@/rules/time";
 import { editPath, readTrip, withTrip } from "@/rules/trip-address";
 import { tripInput } from "@/rules/trips";
 import { requireUser } from "@/server/current-user";
@@ -14,7 +14,7 @@ import { requireUser } from "@/server/current-user";
 export const metadata: Metadata = { title: "Start a group" };
 
 export default async function NewGroupPage({ searchParams }: PageProps<"/groups/new">) {
-  await requireUser();
+  const user = await requireUser();
   const params = await searchParams;
   // A group starts with a search, so that the student sees first whether one exists already (REQ-5).
   if (!("date" in params)) redirect(SEARCH_PATH);
@@ -32,11 +32,11 @@ export default async function NewGroupPage({ searchParams }: PageProps<"/groups/
         Others going your way can join until {timeBeforeDeparture} before you leave.
       </p>
       <FormCard>
-        <GroupForm trip={draft} now={now.getTime()}>
+        <GroupForm key={user.id} userId={user.id} trip={draft} now={now.getTime()}>
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="mb-3 font-semibold">
-                {formatDay(trip.departsAt, now)}, {formatTime(trip.departsAt)}
+                {formatMoment(trip.departsAt, now)}
               </p>
               <RouteLine trip={trip} />
             </div>

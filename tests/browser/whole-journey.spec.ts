@@ -4,7 +4,8 @@ import { hour } from "@/rules/time";
 import { db } from "@/server/db";
 import { groups, users } from "@/server/db/schema";
 import { dateIn, join, resetGroups } from "../steps/groups";
-import { choosePlace, clickMap, showEmptyMap } from "../steps/places";
+import { bell } from "../steps/notifications";
+import { answerSearches, choosePlace, clickMap, showEmptyMap } from "../steps/places";
 import { signIn, signOut, signUp } from "../steps/sign-in";
 
 /*
@@ -21,24 +22,27 @@ async function newDevice(browser: Browser) {
   await context.route("https://wa.me/**", (route) => route.fulfill({ body: "WhatsApp" }));
   const page = await context.newPage();
   await showEmptyMap(page);
+  await answerSearches(page, () => []);
   return page;
 }
 
-async function search(page: Page, { days, time }: { days: number; time: string }) {
+async function search(page: Page, { days, time, isWayBack = false }: { days: number; time: string; isWayBack?: boolean }) {
   await page.getByRole("link", { name: "Find a ride" }).click();
   await expect(page.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
   // After a click while the page was still loading, React keeps a hidden copy of the form for a moment.
   await expect(page.locator("form")).toHaveCount(1);
+  if (isWayBack) await page.getByText("To campus").click();
   await choosePlace(page, "yesvantpur", "Yesvantpur Junction");
   await page.getByLabel("Date").fill(dateIn(days));
   await page.getByLabel("Time").fill(time);
   await page.getByRole("button", { name: "Find groups" }).click();
 }
 
-const people = (page: Page) => page.locator("section", { has: page.getByRole("heading", { name: "Who’s in" }) }).getByRole("listitem");
+const rowsOf = (page: Page, card: string) => page.locator("section", { has: page.getByRole("heading", { name: card }) }).getByRole("listitem");
+const people = (page: Page) => rowsOf(page, "Who’s in");
 
 test("TEST-97: from the landing page to a full cab, and what is left of it afterwards", async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await resetGroups();
   await db.delete(users).where(like(users.email, "%@journey.example"));
   const [ashasPage, balasPage] = [await newDevice(browser), await newDevice(browser)];
@@ -113,7 +117,7 @@ test("TEST-97: from the landing page to a full cab, and what is left of it after
     await join(balasPage);
     await expect(balasPage.getByRole("heading", { name: "You’re in!" })).toBeVisible();
     await expect(people(balasPage)).toHaveText([/Asha Kulkarni.*Organiser/, /Bala Murugan \(you\)/]);
-    await expect(balasPage.getByText("Numbers show up here an hour before you leave, or sooner if the cab fills up.")).toBeVisible();
+    await expect(balasPage.getByText("You’ll see everyone’s phone number here an hour before you leave, or as soon as the cab is full.")).toBeVisible();
   });
 
   await test.step("Asha’s open page shows him by itself", async () => {
@@ -160,16 +164,58 @@ test("TEST-97: from the landing page to a full cab, and what is left of it after
     expect(chat.url()).toMatch(/^https:\/\/wa\.me\/910\d{9}$/);
   });
 
+  const devisPage = await newDevice(browser);
   await test.step("Devi is too late: she sees that, but no names and no numbers", async () => {
-    const devisPage = await newDevice(browser);
     await devisPage.goto(sharedLink);
     await devisPage.getByRole("link", { name: "Create an account" }).click();
     await signUp(devisPage, devi);
-    await expect(devisPage.getByRole("heading", { name: "This one’s full" })).toBeVisible();
+    await expect(devisPage.getByRole("heading", { name: "This cab is full" })).toBeVisible();
     await expect(devisPage.getByRole("button", { name: "Join this group" })).toBeHidden();
     expect(await devisPage.content()).not.toMatch(/Bala Murugan|Chitra Sen|\b0\d{9}\b/);
-    await devisPage.getByRole("link", { name: "Search for the same trip" }).click();
+    await devisPage.getByRole("link", { name: "Search for this trip" }).click();
     await expect(devisPage.getByRole("heading", { name: "No open groups for this trip yet" })).toBeVisible();
+  });
+
+  await test.step("Asha plans the way back, and wants to decide who joins this time", async () => {
+    await search(ashasPage, { days: 6, time: "16:00", isWayBack: true });
+    await ashasPage.getByRole("link", { name: "Start a group" }).click();
+    await ashasPage.getByText("People I accept").click();
+    await ashasPage.getByRole("button", { name: "Start group" }).click();
+    await expect(ashasPage.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+  });
+
+  await test.step("Bala and Devi ask to join. Until there is an answer, they have no seat", async () => {
+    for (const page of [balasPage, devisPage]) {
+      await search(page, { days: 6, time: "17:00", isWayBack: true });
+      await expect(page.getByRole("listitem")).toContainText("Request to join");
+      await page.getByRole("listitem").getByRole("link").click();
+      await expect(page.getByText(/^Asha Kulkarni will see your name and email, and can accept or decline\./)).toBeVisible();
+      await page.getByRole("button", { name: "Request to join" }).dblclick();
+      await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
+      await expect(page.getByRole("img", { name: "1 of 4 seats taken" })).toBeVisible();
+    }
+  });
+
+  await test.step("Asha’s open page shows both by itself. She accepts Bala, and declines Devi", async () => {
+    await expect(ashasPage.getByText(devi.email)).toBeVisible({ timeout: 13_000 });
+    await bell(ashasPage).click();
+    await expect(ashasPage.getByRole("listitem").first()).toContainText("Devi Thomas wants to join your cab");
+    await ashasPage.getByRole("listitem").first().getByRole("link").click();
+    await expect(ashasPage.getByRole("button", { name: "Accept Bala Murugan" })).toBeVisible();
+    // Nobody reads who has asked in less than that, so the buttons do not react before.
+    await ashasPage.waitForTimeout(500);
+    await ashasPage.getByRole("button", { name: "Accept Bala Murugan" }).click();
+    await expect(people(ashasPage)).toHaveText([/Asha Kulkarni/, /Bala Murugan/]);
+    await ashasPage.getByRole("button", { name: "Decline Devi Thomas" }).click();
+    await expect(rowsOf(ashasPage, "Requests to join")).toHaveText([/Bala Murugan.*Accepted/, /Devi Thomas.*Declined/]);
+  });
+
+  await test.step("Bala and Devi are told on their open pages, without doing anything", async () => {
+    await expect(balasPage.getByRole("heading", { name: "You’re in!" })).toBeVisible({ timeout: 13_000 });
+    await expect(devisPage.getByRole("heading", { name: "Not this time" })).toBeVisible({ timeout: 13_000 });
+    await bell(devisPage).click();
+    await expect(devisPage.getByRole("listitem")).toContainText("Try another group, or start your own.");
+    await expect(bell(devisPage)).toHaveAccessibleName("Notifications");
     await devisPage.context().close();
   });
 
@@ -180,7 +226,7 @@ test("TEST-97: from the landing page to a full cab, and what is left of it after
     await signIn(balasPage, bala);
     await expect(balasPage.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
     await balasPage.getByRole("link", { name: "My trips" }).click();
-    await expect(balasPage.getByRole("listitem")).toHaveText([/7:00\sam.*All set/]);
+    await expect(balasPage.getByRole("listitem")).toHaveText([/7:00\sam.*All set/, /4:00\spm.*2 seats left/]);
     await balasPage.getByRole("link", { name: "Profile" }).click();
     await expect(balasPage.getByText(bala.email)).toBeVisible();
   });
@@ -198,7 +244,7 @@ test("TEST-97: from the landing page to a full cab, and what is left of it after
     await leftBefore(25);
     await balasPage.reload();
     await expect(balasPage.getByRole("heading", { name: "That was your ride" })).toBeVisible();
-    await expect(balasPage.getByText("This trip is over, so phone numbers are private again.")).toBeVisible();
+    await expect(balasPage.getByText("This trip is over, so phone numbers are hidden again.")).toBeVisible();
     expect(await balasPage.content()).not.toMatch(/\b0\d{9}\b/);
     await balasPage.getByRole("link", { name: "My trips" }).click();
     await expect(balasPage.getByRole("heading", { name: "Past trips" })).toBeVisible();

@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import type { Suggestion } from "@/rules/place-search";
 import pinIcon from "./pin.svg";
+import { showAll } from "./show-all";
 
 /** The last entry of the list, for places that the search does not know. */
 export const byHand = "by hand";
@@ -77,7 +78,7 @@ function Option({ id, isActive, onChoose, children }: { id: string; isActive: bo
       id={id}
       role="option"
       aria-selected={isActive}
-      ref={isActive ? (element) => element?.scrollIntoView({ block: "nearest" }) : undefined}
+      ref={isActive ? showAll : undefined}
       onClick={onChoose}
       className="cursor-pointer px-4 py-2 not-first:border-t not-first:border-line hover:bg-paper aria-selected:bg-cab/30"
     >

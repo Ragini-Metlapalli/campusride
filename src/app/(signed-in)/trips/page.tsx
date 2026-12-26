@@ -6,16 +6,22 @@ import { KeepFresh } from "@/components/keep-fresh";
 import { PageMessage } from "@/components/page-message";
 import { groupState } from "@/rules/groups";
 import { SEARCH_PATH } from "@/rules/paths";
-import { formatDate, formatDay, nightOf } from "@/rules/time";
+import { formatDate, formatDay, formatMoment, inSentence, nightOf } from "@/rules/time";
 import { requireUser } from "@/server/current-user";
-import { findTrips } from "@/server/groups";
+import { findAskedGroups, findTrips } from "@/server/groups";
 
 export const metadata: Metadata = { title: "My trips" };
 
 export default async function TripsPage() {
   const user = await requireUser();
   const now = new Date();
-  const { upcoming, past } = await findTrips(user.id, now);
+  const [{ upcoming: groups, past }, asked] = await Promise.all([findTrips(user.id, now), findAskedGroups(user.id, now)]);
+  // "endsAt" is when a request ends. It is only there for groups that the student has asked.
+  const upcoming = [
+    ...groups.map((group) => ({ group, endsAt: undefined })),
+    ...asked.map(({ endsAt, ...group }) => ({ group, endsAt })),
+  ].sort((a, b) => a.group.departsAt.getTime() - b.group.departsAt.getTime());
+  const isWaiting = asked.some(({ state }) => state === "waiting");
 
   if (upcoming.length + past.length === 0) {
     return (
@@ -39,21 +45,30 @@ export default async function TripsPage() {
         </div>
       )}
       <ul className="grid gap-3">
-        {upcoming.map((group) => {
+        {upcoming.map(({ group, endsAt }) => {
           const { hasClosed } = groupState(group, now);
+          let reason = hasClosed ? "Leaving soon" : undefined;
+          if (endsAt) reason = hasClosed ? "Request expired" : `Waiting for a reply until ${inSentence(formatMoment(endsAt, now))}`;
           return (
             <li key={group.id}>
               <GroupCard
                 group={group}
                 day={<Day at={group.departsAt} now={now} />}
-                reason={hasClosed ? "Leaving soon" : undefined}
-                memberId={user.id}
+                reason={reason}
+                memberId={endsAt ? undefined : user.id}
+                isAsked={endsAt !== undefined}
                 isOpen={!hasClosed}
               />
             </li>
           );
         })}
       </ul>
+      {isWaiting && (
+        <p className="mt-3 text-sm text-muted">
+          While you wait, you can send requests to other groups too, or join one right away. Once you have a seat, we’ll cancel your
+          other requests for that trip.
+        </p>
+      )}
       {past.length > 0 && (
         <>
           <h2 className="mt-8 mb-3 font-semibold text-muted">Past trips</h2>

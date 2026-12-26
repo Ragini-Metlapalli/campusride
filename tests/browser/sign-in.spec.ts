@@ -1,4 +1,5 @@
 import { chromium, expect, test } from "@playwright/test";
+import { noConnection } from "@/messages";
 import { settings } from "@/settings";
 import { person } from "../steps/people";
 import { signIn, signOut } from "../steps/sign-in";
@@ -90,28 +91,38 @@ test("a link to the sign-in page cannot lead on to another website", async ({ pa
   await expect(page).toHaveURL("/search");
 });
 
-test("signing out in one tab also ends it in the others, and Back shows nothing private", async ({ context, page }) => {
+test("signing out in one tab closes the pages in all others, and Back shows nothing private", async ({ context, page }) => {
   await page.goto("/sign-in?next=/profile");
   await signIn(page, priya);
   await expect(page.getByRole("heading", profile)).toBeVisible();
-  const otherTab = await context.newPage();
-  await otherTab.goto("/not-a-page");
+  const [profileTab, unknownPage] = [await context.newPage(), await context.newPage()];
+  await profileTab.goto("/profile");
+  await unknownPage.goto("/not-a-page");
 
   await signOut(page);
-  await page.goBack();
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByText(priya.email)).toBeHidden();
+  for (const tab of [page, profileTab, unknownPage]) {
+    await tab.waitForURL("/");
+    await tab.goBack();
+    await expect(tab.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(tab.getByText(priya.email)).toBeHidden();
+  }
+});
 
-  await otherTab.getByRole("link", { name: "Profile", exact: true }).click();
-  await expect(otherTab.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(otherTab).toHaveURL("/sign-in?next=%2Fprofile");
+test("when the session has ended while a page was open, a link leads to signing in, and then on", async ({ context, page }) => {
+  await page.goto("/sign-in?next=/not-a-page");
+  await signIn(page, priya);
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await context.clearCookies();
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page).toHaveURL("/sign-in?next=%2Fprofile");
 });
 
 test("without a connection, the form and the sign-out button say what to do", async ({ context, page }) => {
   await page.goto("/sign-in");
   await context.setOffline(true);
   await signIn(page, priya);
-  await expect(page.getByText("We can’t connect right now. Check your internet connection and try again.")).toBeVisible();
+  await expect(page.getByText(noConnection)).toBeVisible();
   await expect(page.getByLabel("Password")).toHaveValue(priya.password);
 
   await context.setOffline(false);

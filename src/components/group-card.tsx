@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { share } from "@/rules/groups";
+import { shareOf } from "@/rules/groups";
 import { groupPath } from "@/rules/paths";
 import { formatTime } from "@/rules/time";
 import type { Group } from "@/server/groups";
@@ -15,6 +15,8 @@ export function GroupCard({
   placeNote,
   isPast = false,
   memberId,
+  isAsked = false,
+  hasRide = false,
   isOpen = true,
 }: {
   group: Group;
@@ -25,10 +27,16 @@ export function GroupCard({
   /** How far the place is from where the student is going. */
   placeNote?: string;
   isPast?: boolean;
-  /** The student who is looking, if they are in the group. Otherwise the share counts them in as well. */
+  /** The student who is looking, if they are in the group. */
   memberId?: string;
+  /** Whether the student who is looking has asked to join. */
+  isAsked?: boolean;
+  /** Whether the student who is looking has a ride for this journey already, and so cannot get in. */
+  hasRide?: boolean;
   isOpen?: boolean;
 }) {
+  const couldGetIn = !memberId && !hasRide && isOpen && group.members < group.seats;
+  const share = group.fare && shareOf(group.fare, group.members, { isMember: memberId !== undefined, couldGetIn });
   return (
     <Link
       href={groupPath(group.id)}
@@ -42,16 +50,27 @@ export function GroupCard({
         <span className="col-span-2 row-start-2 md:col-span-1 md:row-start-auto">
           <RouteLine trip={group} placeNote={placeNote} />
         </span>
-        {!isPast && <Seats members={group.members} seats={group.seats} whenFull={memberId ? "All set" : "Full"} isOpen={isOpen} />}
+        {!isPast && (
+          <span className="grid content-start gap-2">
+            <Seats members={group.members} seats={group.seats} whenFull={memberId ? "All set" : "Full"} isOpen={isOpen} />
+            {group.joining === "approval" && !memberId && (
+              <span className="justify-self-start rounded-md border border-field px-1.5 text-sm font-medium">
+                {isAsked ? "Requested" : "Request to join"}
+              </span>
+            )}
+          </span>
+        )}
       </span>
       <span className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line pt-3 text-sm">
         {reason && <span className="font-medium">{reason}</span>}
         <span className="min-w-0 wrap-anywhere text-muted">
           {group.organiserId === memberId ? "Your group" : group.organiser}
-          {group.fare && (
+          {share && (
             <>
-              {" · "}Your share: about{" "}
-              <span className="font-bold text-ink">{share(group.fare, group.members + (memberId ? 0 : 1))}</span>
+              {" · "}
+              {share.before}
+              <span className="font-bold text-ink">{share.amount}</span>
+              {share.after}
             </>
           )}
         </span>

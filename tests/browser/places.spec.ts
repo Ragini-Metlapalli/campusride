@@ -118,6 +118,14 @@ test("what was entered before the page had finished loading is not lost", async 
   await expect(page.getByLabel("Where from?")).toBeVisible();
   await expect(page.getByLabel("Date")).toHaveValue(dateIn(2));
   await expect(page.getByLabel("Time")).toHaveValue("06:15");
+
+  // Neither is it lost when they look at another page and come back.
+  await page.getByRole("link", { name: "My trips" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /trips/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel("Time")).toHaveValue("06:15");
+  await expect(page.getByLabel("Date")).toHaveValue(dateIn(2));
+  await expect(page.getByLabel("Where from?")).toBeVisible();
 });
 
 test("a place that was typed over another one before the page had finished loading is not lost either", async ({ page }) => {
@@ -480,7 +488,7 @@ test.describe("on a phone", () => {
     await placeField(page).pressSequentially("mall of asia");
     await expect(page.getByRole("listbox")).toBeVisible();
     // The hint keeps its room below the list, and a screen reader still knows it.
-    await expect(page.getByText("A spot that’s easy to find, not your home address.")).toBeAttached();
+    await expect(page.getByText("A spot that’s easy to find, not your home address.")).toBeVisible();
     await page.getByRole("button", { name: "Find groups" }).tap();
     await expect(page.getByText("Choose a place from the list, or set the pin on the map.")).toBeVisible();
   });

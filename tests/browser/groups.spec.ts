@@ -1,31 +1,16 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { findCommonPlaces } from "@/rules/common-places";
-import { groupPath, NEW_GROUP_PATH } from "@/rules/paths";
+import { groupPath, NEW_GROUP_PATH, TRIPS_PATH } from "@/rules/paths";
 import { day, formatDay, formatLongDay, fromIndianTime, hour, minute, toIndianTime } from "@/rules/time";
 import { withTrip } from "@/rules/trip-address";
 import { daysToChoose } from "@/rules/trips";
 import { createGroup, joinGroup } from "@/server/groups";
-import { person, savedSession } from "../steps/people";
+import { test } from "../steps/devices";
+import { person } from "../steps/people";
 import { dateIn, join, openGroup, openResults, resetGroups, tripAt, tripTomorrow } from "../steps/groups";
-import { choosePlace, showEmptyMap } from "../steps/places";
+import { choosePlace } from "../steps/places";
 import { signIn } from "../steps/sign-in";
 
-/** "as" opens the site as another student, in a browser of their own, as if on another device. */
-const test = base.extend<{ as: (name?: string) => Promise<Page> }>({
-  as: async ({ browser }, runTest) => {
-    const pages: Page[] = [];
-    await runTest(async (name) => {
-      const context = await browser.newContext(name ? { storageState: savedSession(name) } : {});
-      // WhatsApp itself is not part of these tests.
-      await context.route("https://wa.me/**", (route) => route.fulfill({ body: "WhatsApp" }));
-      const page = await context.newPage();
-      await showEmptyMap(page);
-      pages.push(page);
-      return page;
-    });
-    for (const page of pages) await page.context().close();
-  },
-});
 test.beforeEach(resetGroups);
 
 const seats = (page: Page, taken: string) => page.getByRole("img", { name: `${taken} seats taken` });
@@ -76,13 +61,39 @@ test("TEST-20, TEST-24 and TEST-87: a student finds a cab after midnight and joi
   await expect(priya.getByRole("listitem").first()).toContainText("12:30 am");
 });
 
+test("when the cab fills up, the page stays where it is, and the alternatives come right after that", async ({ as }) => {
+  const [rohan, small] = [await as("Rohan"), await as("Ananya")];
+  // Next to the small button for sharing, this title needs two lines on a phone, and without it only one.
+  const place = findCommonPlaces("yesvantpur")[0]!;
+  const id = await createGroup(person("Meera").id, { ...tripAt(40 * day), place, seats: 2 });
+  await small.setViewportSize({ width: 360, height: 740 });
+  for (const page of [rohan, small]) {
+    await page.clock.install();
+    await page.goto(groupPath(id));
+    await expect(page.getByRole("button", { name: "Join this group" })).toBeVisible();
+  }
+  const topOfTrip = async (page: Page) => (await page.locator("section").first().boundingBox())!.y;
+  const before = await Promise.all([rohan, small].map(topOfTrip));
+  await joinGroup(person("Priya").id, id);
+  for (const page of [rohan, small]) {
+    await page.clock.runFor(10_000);
+    await expect(page.getByRole("heading", { name: "This cab is full" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveCount(0);
+  }
+  expect(await Promise.all([rohan, small].map(topOfTrip))).toEqual(before);
+  // On a computer, the map is next to the alternatives, and not above them.
+  const [step, others] = [rohan.getByRole("heading", { name: "This cab is full" }), rohan.getByRole("heading", { name: /^(Still need|Other groups)/ })];
+  const distance = (await others.boundingBox())!.y - (await step.boundingBox())!.y;
+  expect(distance).toBeLessThan(160);
+});
+
 test("TEST-26: two students press Join for the last seat at the same moment, and one of them gets it", async ({ as }) => {
   const pages = [await as("Rohan"), await as("Ananya")];
   for (const page of pages) {
     await page.goto(lastSeat);
     await expect(page.getByText("1 seat left")).toBeVisible();
     // Filling the cab shares the number at once, so nobody should be told that it stays private.
-    await expect(page.getByText("You’d fill the last seat, so you and the others see each other’s names and numbers right away.")).toBeVisible();
+    await expect(page.getByText("You’d take the last seat, so everyone in the cab sees each other’s names and numbers right away.")).toBeVisible();
   }
   await Promise.all(pages.map(join));
   const [winner, loser] = (await pages[0]!.getByRole("heading", { name: "You’re all set!" }).or(pages[0]!.getByText("just filled up")).textContent()) === "You’re all set!"
@@ -92,7 +103,7 @@ test("TEST-26: two students press Join for the last seat at the same moment, and
   await expect(winner!.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
   await expect(seats(winner!, "4 of 4")).toBeVisible();
   // First the page as it is now, and then the message, which has to be there still.
-  await expect(loser!.getByRole("heading", { name: "This one’s full" })).toBeVisible();
+  await expect(loser!.getByRole("heading", { name: "This cab is full" })).toBeVisible();
   await expect(loser!.getByText("This group just filled up.")).toBeVisible();
   await expect(loser!.getByRole("button", { name: "Join this group" })).toBeHidden();
   // The alternatives come right after that, before anything else about the full group.
@@ -100,6 +111,32 @@ test("TEST-26: two students press Join for the last seat at the same moment, and
   await expect(loser!.getByRole("listitem").filter({ hasText: "9:15 pm" })).toContainText(dayIn(2, "21:15"));
   await openGroup(loser!, "9:15 pm");
   await expect(loser!.getByRole("button", { name: "Join this group" })).toBeVisible();
+});
+
+test("a link works while an answer is on its way, and the late answer does not take anyone back", async ({ as }) => {
+  const [priya, ananya] = [await as("Priya"), await as("Ananya")];
+  await priya.goto(lateCab);
+  await ananya.goto(withTrip(NEW_GROUP_PATH, tripTomorrow()));
+  for (const { page, button, time } of [
+    { page: priya, button: "Join this group", time: "12:30 am" },
+    { page: ananya, button: "Start group", time: "11:45 pm" },
+  ]) {
+    let letGo = () => {};
+    const isTime = new Promise<void>((resolve) => (letGo = resolve));
+    await page.route("**/api/groups**", (route) => isTime.then(() => route.continue()));
+    await page.getByRole("button", { name: button }).click();
+    await expect(page.getByRole("button", { name: /…$/ })).toBeDisabled();
+    await page.getByRole("link", { name: "My trips" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /My trips|No trips yet/ })).toBeVisible();
+
+    const answered = page.waitForResponse("**/api/groups**");
+    letGo();
+    expect((await answered).ok()).toBe(true);
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(TRIPS_PATH);
+    await page.reload();
+    await expect(page.getByRole("listitem").first()).toContainText(time);
+  }
 });
 
 test("TEST-23: a student who is in a group for the journey is led to it, and cannot join another", async ({ as }) => {
@@ -179,12 +216,12 @@ test("Back after a changed search leads to the earlier results, and they stay", 
 
 test("TEST-23: when nothing fits, the page says so and offers to start a group with the same trip", async ({ as }) => {
   const priya = await as("Priya");
-  await openResults(priya, { departure: { date: dateIn(20), time: "05:30" } });
+  await openResults(priya, { departure: { date: dateIn(40), time: "05:30" } });
   await expect(priya.getByRole("heading", { name: "No open groups for this trip yet" })).toBeVisible();
   await priya.getByRole("link", { name: "Start a group" }).click();
   await expect(priya.getByRole("heading", { name: "Start a group" })).toBeVisible();
-  await expect(main(priya).getByText(`${dayIn(20, "05:30")}, 5:30 am`)).toBeVisible();
-  await expect(priya.getByRole("radio")).toHaveCount(5);
+  await expect(main(priya).getByText(`${dayIn(40, "05:30")}, 5:30 am`)).toBeVisible();
+  await expect(priya.getByRole("group", { name: "Seats, including yours" }).getByRole("radio")).toHaveCount(5);
   await expect(main(priya).getByText("Kempegowda International Airport")).toBeVisible();
 
   await priya.getByText("3", { exact: true }).click();
@@ -217,7 +254,7 @@ test("TEST-12: what the server sends to an outsider holds no other names and no 
 test("TEST-71: phone numbers appear when the group is full, each with a button that opens the right chat", async ({ as }) => {
   const meera = await as("Meera");
   await meera.goto(lateCab);
-  await expect(meera.getByText("Numbers show up here an hour before you leave, or sooner if the cab fills up.")).toBeVisible();
+  await expect(meera.getByText("You’ll see everyone’s phone number here an hour before you leave, or as soon as the cab is full.")).toBeVisible();
   await expect(meera.getByRole("link", { name: /^Chat/ })).toHaveCount(0);
 
   await meera.goto(fullCab);
@@ -255,15 +292,15 @@ test("TEST-95: a link to a group that is full or finished says so, and offers a 
   await expect(priya.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
 
   await rohan.goto(lastSeat);
-  await expect(rohan.getByRole("heading", { name: "This one’s full" })).toBeVisible();
+  await expect(rohan.getByRole("heading", { name: "This cab is full" })).toBeVisible();
   await expect(rohan.getByText("About ₹375 each")).toBeVisible();
-  await rohan.getByRole("link", { name: "Search for the same trip" }).click();
+  await rohan.getByRole("link", { name: "Search for this trip" }).click();
   await expect(rohan.getByText("IIIT Bangalore → Kempegowda International Airport")).toBeVisible();
 
   const ananya = await as("Ananya");
   await ananya.goto(groupPath("demo-last-week"));
   await expect(ananya.getByRole("heading", { name: "This cab has left" })).toBeVisible();
-  await ananya.getByRole("link", { name: "Search for the same trip" }).click();
+  await ananya.getByRole("link", { name: "Search for this trip" }).click();
   // The message is in view, although the form with its map is longer than the screen.
   await expect(ananya.getByText("That time has already passed. Choose a later one.")).toBeInViewport({ ratio: 1 });
   await expect(ananya.getByLabel("Date")).toBeFocused();
@@ -399,7 +436,7 @@ test("an organiser whom nobody has joined is told so when the group closes", asy
   await meera.goto(groupPath(id));
   await expect(meera.getByRole("heading", { name: "Nobody else joined this time" })).toBeVisible();
   await expect(meera.getByText("1 of 4 seats taken")).toBeVisible();
-  await expect(meera.getByText(/Say hi|You’re the first one here|seats left|Numbers show up|gets cheaper/)).toHaveCount(0);
+  await expect(meera.getByText(/Say hi|You’re the first one here|seats left|phone number here|gets cheaper/)).toHaveCount(0);
   await expect(meera.getByText("Estimate: ₹1,200 for the cab.")).toBeVisible();
   // Nor does anyone else read that they could make it cheaper.
   await priya.goto(groupPath(id));
@@ -425,7 +462,7 @@ test("TEST-14, TEST-82 and TEST-90: a new group that the server refuses gets a m
     const body = route.request().postDataJSON();
     await route.continue({ postData: { ...body, departure: { ...body.departure, date: dateIn(0), time: "00:01" } } });
   });
-  await openResults(priya, { departure: { date: dateIn(20), time: "05:30" } });
+  await openResults(priya, { departure: { date: dateIn(40), time: "05:30" } });
   await priya.getByRole("link", { name: "Start a group" }).click();
   await priya.getByLabel("Cab fare").fill("1500");
   await priya.getByRole("button", { name: "Start group" }).click();
@@ -462,7 +499,7 @@ test("someone who already has a ride is not offered to start another group, or t
   const meera = await as("Meera");
   await openResults(meera, { place: findCommonPlaces("yesvantpur")[0]!, departure: { date: dateIn(1), time: "07:30" } });
   await expect(meera.getByText("You already have a ride for this trip.")).toBeVisible();
-  await expect(meera.getByText("No other groups are going your way at the moment.")).toBeVisible();
+  await expect(meera.getByText("No other groups are going your way right now.")).toBeVisible();
   await expect(meera.getByText("No open groups for this trip yet")).toBeHidden();
   await expect(meera.getByRole("link", { name: "Start a group" })).toBeHidden();
 });

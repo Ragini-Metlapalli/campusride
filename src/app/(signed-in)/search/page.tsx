@@ -12,11 +12,11 @@ import { YourGroups } from "@/components/your-groups";
 import { closingTime, timeBeforeDeparture } from "@/rules/groups";
 import { NEW_GROUP_PATH } from "@/rules/paths";
 import { problemsOf } from "@/rules/problems";
-import { formatDay, formatTime } from "@/rules/time";
+import { formatMoment } from "@/rules/time";
 import { draftOf, editPath, readTrip, withTrip } from "@/rules/trip-address";
 import { dayOfResult, daysToChoose, endsOf, reasonsFor, searchPeriod, tripInput, type Trip } from "@/rules/trips";
 import { requireUser } from "@/server/current-user";
-import { searchGroups, type Group } from "@/server/groups";
+import { searchGroups } from "@/server/groups";
 import { settings } from "@/settings";
 
 /** What the address asks for: the results for "wanted", or else the form, with what is wrong with the trip. */
@@ -50,7 +50,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <p className="mt-2 mb-6 text-muted">Find students heading the same way, and share the cab.</p>
         <FormCard>
           <TripSearch
-            key={JSON.stringify(params)}
+            key={user.id + JSON.stringify(params)}
+            userId={user.id}
             firstProblems={problems}
             dates={dates}
             now={now.getTime()}
@@ -75,19 +76,21 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               {from} → {to}
             </span>
             <span className="block text-sm text-muted">
-              {formatDay(wanted.departsAt, now)}, {formatTime(wanted.departsAt)}
+              {formatMoment(wanted.departsAt, now)}
             </span>
           </>
         }
       >
-        <TripSearch isAboveResults dates={dates} now={now.getTime()} />
+        <TripSearch isAboveResults userId={user.id} dates={dates} now={now.getTime()} />
       </Foldable>
 
-      <YourGroups groups={yours} now={now} />
+      <div className="mt-4 empty:hidden">
+        <YourGroups groups={yours} now={now} />
+      </div>
 
       {/* Someone who already has a ride cannot start or join another one, so nothing of that is offered. */}
       {close.length + other.length === 0 && yours.length > 0 ? (
-        <p className="mt-8 text-muted">No other groups are going your way at the moment.</p>
+        <p className="mt-8 text-muted">No other groups are going your way right now.</p>
       ) : close.length + other.length === 0 ? (
         <NoGroups wanted={wanted} now={now} />
       ) : (
@@ -158,7 +161,7 @@ function Results({
   children,
 }: {
   title: string;
-  groups: Group[];
+  groups: Awaited<ReturnType<typeof searchGroups>>["close"];
   wanted: Trip;
   now: Date;
   children?: ReactNode;
@@ -178,6 +181,8 @@ function Results({
                 day={isOtherDay ? <span className="inline-block rounded-md bg-cab px-1.5 py-0.5 font-bold">{day}</span> : day}
                 reason={time}
                 placeNote={place}
+                isAsked={group.isAsked}
+                hasRide={group.hasRide}
               />
             </li>
           );

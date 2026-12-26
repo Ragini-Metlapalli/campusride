@@ -3,13 +3,21 @@ import { day, fromIndianTime, toIndianTime } from "@/rules/time";
 import { campusCentre } from "@/rules/trip-address";
 import type { NewGroup } from "@/server/groups";
 
-/** The people are the short names of dummy accounts. The first one is the organiser. */
-type DemoGroup = NewGroup & { id: string; people: string[] };
+/**
+ * The people are the short names of dummy accounts. The first one is the organiser. Those who are
+ * "asking" want to join an approval-based group, and still wait for an answer.
+ */
+type DemoGroup = NewGroup & { id: string; people: string[]; asking?: string[] };
+
+/** Those who take turns with the cabs further ahead. */
+const regulars = ["arjun", "vikram", "meera", "karthik", "nikhil", "divya", "sneha", "farhan"];
+const daysAhead = 21;
 
 /**
  * The groups that dummy students have already created and joined when the demo starts (REQ-23). All
  * dates count from the moment of the reset, so there are always upcoming trips. Priya, Rohan, and
- * Ananya are in none of the upcoming groups, so that whoever uses their accounts can look for one.
+ * Ananya are in none of the upcoming groups and ask none of them, so that whoever uses their accounts
+ * can look for one.
  */
 export function demoGroups(now: Date): DemoGroup[] {
   /** A time this many days after today. Tomorrow is 1. */
@@ -17,6 +25,8 @@ export function demoGroups(now: Date): DemoGroup[] {
 
   const airport = commonPlace("Kempegowda International Airport");
   const toAirport = { direction: "from_campus", place: airport, campusPoint: campusCentre } as const;
+  const toStation = { ...toAirport, place: commonPlace("KSR Bengaluru Railway Station"), joining: "approval" } as const;
+  const busStation = commonPlace("Kempegowda Bus Station");
   /** Outside the main gate, a few hundred metres from the centre of the campus. */
   const mainGate = { latitude: 12.8447, longitude: 77.6602 };
 
@@ -38,8 +48,22 @@ export function demoGroups(now: Date): DemoGroup[] {
       seats: 4,
       fare: 900,
     },
+    // The evening of the day after tomorrow, to the station and the bus station next to it. The organisers
+    // decide who joins. A search for 6 pm finds all three, so that a student can ask them all.
+    { id: "demo-station-early", people: ["karthik"], asking: ["arjun"], ...toStation, departsAt: at(2, "17:45"), seats: 4, fare: 700 },
+    { id: "demo-majestic", people: ["divya"], ...toStation, place: busStation, departsAt: at(2, "18:00"), seats: 3, fare: 650 },
+    { id: "demo-station-late", people: ["farhan"], ...toStation, departsAt: at(2, "18:30"), seats: 4, fare: 750 },
     // Back to campus.
     { id: "demo-back-to-campus", people: ["sneha"], ...toAirport, direction: "to_campus", departsAt: at(4, "14:00"), seats: 4 },
+    // A late cab to the airport on every night after that, so that a search still finds one weeks after a reset.
+    ...Array.from({ length: daysAhead - 2 }, (_, index) => ({
+      id: `demo-airport-night-${index + 3}`,
+      people: [regulars[index % regulars.length]!],
+      ...toAirport,
+      departsAt: at(index + 3, "23:15"),
+      seats: 4,
+      fare: 1400,
+    })),
     // Last week.
     { id: "demo-last-week", people: ["priya", "rohan", "arjun"], ...toAirport, departsAt: at(-7, "05:30"), seats: 4, fare: 1350 },
   ];

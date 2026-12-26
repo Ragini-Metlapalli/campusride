@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { findCommonPlaces } from "@/rules/common-places";
 import { SEARCH_PATH } from "@/rules/paths";
 import { day, toIndianTime } from "@/rules/time";
@@ -54,6 +54,13 @@ export async function openResults(page: Page, changes?: Partial<TripDraft>) {
 export async function openGroup(page: Page, time: string) {
   await page.getByRole("listitem").filter({ hasText: time }).getByRole("link").click();
   await page.getByRole("heading", { level: 1, name: "Cab to" }).waitFor();
+}
+
+/** Asks to join the group at this address. */
+export async function ask(page: Page, address: string) {
+  await page.goto(address);
+  await page.getByRole("button", { name: "Request to join" }).click();
+  await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
 }
 
 export async function join(page: Page) {

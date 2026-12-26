@@ -46,9 +46,24 @@ export const PersonIcon = () => (
   </Icon>
 );
 
+export const BellIcon = () => (
+  <Icon>
+    <path d="M6 16V10a6 6 0 0 1 12 0v6l1.500 2h-15L6 16ZM10 21h4" />
+  </Icon>
+);
+
 export const ChatIcon = () => (
   <Icon>
     <path d="M12 3a9 9 0 0 0-7.700 13.600L3 21l4.500-1.200A9 9 0 1 0 12 3Z" />
     <path d="M8.500 11h7M8.500 14h4" />
+  </Icon>
+);
+
+export const ShareIcon = () => (
+  <Icon>
+    <circle cx="18" cy="5" r="2.500" />
+    <circle cx="6" cy="12" r="2.500" />
+    <circle cx="18" cy="19" r="2.500" />
+    <path d="m8.200 10.700 7.600-4.400M8.200 13.300l7.600 4.400" />
   </Icon>
 );

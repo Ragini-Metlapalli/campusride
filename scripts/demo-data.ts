@@ -1,11 +1,12 @@
 import { hashPassword } from "better-auth/crypto";
-import { is, sql } from "drizzle-orm";
+import { and, eq, inArray, is, lte, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { readDemoPasswords } from "@/env";
 import { db, type Database, type Transaction } from "@/server/db";
 import * as schema from "@/server/db/schema";
 import { addGroup } from "@/server/groups";
 import { confirmStudent } from "@/server/memberships";
+import { addRequest } from "@/server/requests";
 import { demoAccounts, demoId } from "./demo-accounts";
 import { demoGroups } from "./demo-groups";
 
@@ -53,11 +54,23 @@ export async function resetDemoData(now = new Date()) {
 
 /** Adds the groups of the start state, with the same functions as the app, so that the same rules apply. */
 export async function addDemoGroups(tx: Transaction, now: Date) {
-  for (const { people, ...group } of demoGroups(now)) {
+  for (const { people, asking = [], ...group } of demoGroups(now)) {
     const [organiser, ...others] = people.map(demoId);
     await addGroup(tx, organiser!, group, now);
     for (const student of others) await confirmStudent(tx, student, group, now);
+    for (const student of asking) await addRequest(tx, demoId(student), { ...group, organiserId: organiser! });
   }
+  // Nobody needs news about what they did themselves.
+  await tx
+    .update(schema.notifications)
+    .set({ isRead: true })
+    .where(inArray(schema.notifications.kind, ["created", "joined"]));
+  // What happened before a trip that is over was read back then.
+  await tx
+    .update(schema.notifications)
+    .set({ isRead: true, createdAt: sql`${schema.groups.departsAt} - interval '2 days'` })
+    .from(schema.groups)
+    .where(and(eq(schema.groups.id, schema.notifications.groupId), lte(schema.groups.departsAt, now)));
 }
 
 async function isMarkedAsDemo(database: Database) {

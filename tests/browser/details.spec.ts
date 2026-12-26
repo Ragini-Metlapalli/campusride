@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { noConnection } from "@/messages";
 import { findCommonPlaces } from "@/rules/common-places";
 import { groupPath, NEW_GROUP_PATH, SEARCH_PATH } from "@/rules/paths";
 import { distanceKm } from "@/rules/places";
@@ -67,7 +68,7 @@ test("a group that closed with free seats: its members are all set, and others a
   const trip = tripAt(50 * minute);
   const id = await createGroup(person("Meera").id, { ...trip, seats: 4 });
   await page.goto(groupPath(id));
-  await expect(page.getByRole("heading", { name: "Too late for this one" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Too late to join" })).toBeVisible();
   await memberOf(id, "Priya", trip);
   await page.reload();
   await expect(page.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
@@ -121,7 +122,7 @@ test("the reason why joining failed is still there after the page has updated it
   await expect(button).toBeEnabled();
   await joinGroup(person("Rohan").id, "demo-airport-last-seat");
   await button.click();
-  await expect(page.getByRole("heading", { name: "This one’s full" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This cab is full" })).toBeVisible();
   await expect(page.getByText("This group just filled up.")).toBeVisible();
 });
 
@@ -148,7 +149,7 @@ test("the place field says what is going on after two letters, for a common word
   await expect(page.getByRole("option")).toHaveCount(findCommonPlaces("bengaluru").length + 1);
   await page.route("**/api/places?*", (route) => route.abort());
   await placeField(page).fill("lalbagh");
-  await expect(page.getByText("We can’t connect right now. Check your internet connection and try again.").first()).toBeVisible();
+  await expect(page.getByText(noConnection).first()).toBeVisible();
 });
 
 test("a place that has been chosen is not searched for again", async ({ page }) => {

@@ -15,6 +15,7 @@ export const SEARCH_PATH = "/search";
 export const NEW_GROUP_PATH = "/groups/new";
 export const TRIPS_PATH = "/trips";
 export const PROFILE_PATH = "/profile";
+export const NOTIFICATIONS_PATH = "/notifications";
 
 export function groupPath(id: string) {
   return `/groups/${id}`;

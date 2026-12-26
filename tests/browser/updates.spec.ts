@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { sql } from "drizzle-orm";
-import { groupPath, TRIPS_PATH } from "@/rules/paths";
+import { noConnection } from "@/messages";
+import { groupPath, NOTIFICATIONS_PATH, TRIPS_PATH } from "@/rules/paths";
 import { db } from "@/server/db";
 import { joinGroup } from "@/server/groups";
+import { countUnread } from "@/server/notifications";
 import { person, savedSession } from "../steps/people";
 import { resetGroups } from "../steps/groups";
 import { showEmptyMap } from "../steps/places";
@@ -136,32 +138,51 @@ test("on a very slow connection, updates do not keep someone from joining", asyn
   await expect(page.getByRole("heading", { name: "You’re in!" })).toBeVisible({ timeout: 100 });
 });
 
-test("My trips updates itself as well, also when there was nothing in it", async ({ browser, page }) => {
+test("My trips and the notifications update themselves as well, also when there was nothing in them", async ({ browser, page }) => {
   await page.goto(TRIPS_PATH);
   await expect(page.getByRole("img", { name: "2 of 4 seats taken" })).toBeVisible();
   await joinGroup(person("Priya").id, lateCab);
   await page.clock.runFor(10_000);
   await expect(page.getByRole("img", { name: "3 of 4 seats taken" })).toBeVisible();
 
-  const ananya = await (await browser.newContext({ storageState: savedSession("Ananya") })).newPage();
-  await ananya.clock.install();
-  await ananya.goto(TRIPS_PATH);
-  await expect(ananya.getByRole("heading", { name: "No trips yet" })).toBeVisible();
+  const context = await browser.newContext({ storageState: savedSession("Ananya") });
+  const [trips, news] = [await context.newPage(), await context.newPage()];
+  for (const each of [trips, news]) await each.clock.install();
+  await trips.goto(TRIPS_PATH);
+  await news.goto(NOTIFICATIONS_PATH);
+  await expect(trips.getByRole("heading", { name: "No trips yet" })).toBeVisible();
+  await expect(news.getByRole("heading", { name: "Nothing new yet" })).toBeVisible();
   await joinGroup(person("Ananya").id, lateCab);
-  await ananya.clock.runFor(10_000);
-  await expect(ananya.getByRole("listitem")).toContainText("12:30 am");
-  await ananya.context().close();
+  for (const each of [trips, news]) await each.clock.runFor(10_000);
+  await expect(trips.getByRole("listitem")).toContainText("12:30 am");
+  await expect(news.getByRole("listitem")).toContainText("You’re in!");
+  await context.close();
 });
 
-test("an update that never gets an answer does not stop the later ones for good", async ({ page }) => {
-  let lost = 0;
-  // Only the first one gets no answer.
-  await page.route(`**${groupPath(lateCab)}*`, (route) => (lost === 0 ? void lost++ : route.continue()));
+test("questions and updates that never get an answer do not stop the later ones for good", async ({ page }) => {
+  const lost = new Set<string>();
+  for (const address of ["/api/alive", "/api/notifications/unread", groupPath(lateCab)]) {
+    // Only the first one of each kind gets no answer.
+    await page.route(`**${address}*`, (route) => (lost.has(address) ? route.continue() : void lost.add(address)));
+  }
+  const unread = await countUnread(person("Meera").id);
   await page.clock.runFor(10_000);
-  await expect.poll(() => lost).toBe(1);
+  await expect.poll(() => lost.size).toBe(2);
   await joinGroup(person("Priya").id, lateCab);
-  await page.clock.runFor(60_000);
+  await page.clock.runFor(70_000);
+  await expect(page.getByRole("link", { name: `Notifications, ${unread + 1} new` })).toBeVisible();
+  await expect.poll(() => lost.size).toBe(3);
+  await page.clock.runFor(70_000);
   await expect(page.getByRole("main").getByText("Priya Nair")).toBeVisible();
+});
+
+test("the number at the bell changes together with the page", async ({ page }) => {
+  const unread = await countUnread(person("Meera").id);
+  await page.goto(groupPath("demo-airport-second-night"));
+  await page.getByRole("button", { name: "Join this group" }).click();
+  await expect(page.getByRole("heading", { name: "You’re in!" })).toBeVisible();
+  // The bell itself would only ask after ten seconds.
+  await expect(page.getByRole("link", { name: `Notifications, ${unread + 1} new` })).toBeVisible({ timeout: 2_000 });
 });
 
 test("while the site has a problem, the open page stays, and updates go on afterwards", async ({ page }) => {
@@ -177,24 +198,30 @@ test("while the site has a problem, the open page stays, and updates go on after
 });
 
 test("a forgotten page stops asking after ten minutes, and is up to date at once when someone is back", async ({ page }) => {
-  // Counted in the page itself. In the test, the last of these questions would arrive too late to be counted.
+  // Counted in the page itself, where every question gets an answer at once. In the fast-forward of this
+  // test, the real answers would take longer than ten seconds. "503" means that there is nothing to update.
   await page.evaluate(() => {
     const { fetch } = window;
-    const counter = Object.assign(window, { asked: 0 });
-    window.fetch = (...values) => {
-      if (values[0] === "/api/alive") counter.asked++;
+    const counter = Object.assign(window, { asked: 0, isForgotten: true });
+    window.fetch = async (...values) => {
+      if (/^\/api\/(alive|notifications\/unread)$/.test(String(values[0]))) {
+        counter.asked++;
+        if (counter.isForgotten) return new Response(null, { status: 503 });
+      }
       return fetch(...values);
     };
   });
   const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+  // The page and the bell, every ten seconds.
   await page.clock.runFor(10 * 60_000);
-  expect(await asked()).toBe(60);
+  expect(await asked()).toBe(2 * 60);
   await page.clock.runFor(20 * 60_000);
-  expect(await asked()).toBe(60);
+  expect(await asked()).toBe(2 * 60);
 
   await joinGroup(person("Priya").id, lateCab);
+  await page.evaluate(() => Object.assign(window, { isForgotten: false }));
   await page.mouse.move(300, 300);
-  await expect.poll(asked).toBe(61);
+  await expect.poll(asked).toBe(2 * 61);
   await expect(page.getByRole("main").getByText("Priya Nair")).toBeVisible();
 });
 
@@ -214,7 +241,7 @@ test("a page in the background asks nothing, and is up to date at once when it i
   await expect.poll(() => asked, { timeout: 1_000 }).toBe(1);
 });
 
-test("signing out in another tab also ends an open page, without a click", async ({ context, page }) => {
+test("when the session has ended, an open page closes without a click", async ({ context, page }) => {
   await context.clearCookies();
   await page.clock.runFor(10_000);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -226,7 +253,7 @@ test("on a small phone, neither the notice about the connection nor the navigati
   await page.goto(groupPath("demo-airport-second-night"));
   const [heading, button] = [page.getByRole("heading", { level: 1 }), page.getByRole("button", { name: "Join this group" })];
   await expect(button).toBeEnabled();
-  const [notice, message] = [page.getByText("You’re offline."), page.getByText("We can’t connect right now.")];
+  const [notice, message] = [page.getByText("You’re offline."), page.getByText(noConnection)];
   /** From where to where something is on the screen. */
   const place = async (part: Locator) => {
     const { y, height } = (await part.boundingBox())!;
@@ -269,7 +296,7 @@ test("pressing Join without a connection says so, and the page stays", async ({ 
   await expect(button).toBeEnabled();
   await context.setOffline(true);
   await button.click();
-  await expect(page.getByText("We can’t connect right now. Check your internet connection and try again.")).toBeVisible();
+  await expect(page.getByText(noConnection)).toBeVisible();
   // The button does not wait for the connection. It can be pressed again.
   await expect(button).toBeEnabled();
   await context.setOffline(false);

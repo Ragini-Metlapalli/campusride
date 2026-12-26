@@ -46,5 +46,5 @@ export function refuse(status: number, message: string, more: object = {}) {
 
 /** The answer to a form that is not filled in correctly. "problems" has a message for each field. */
 export function refuseInput(error: ZodError) {
-  return refuse(400, "Please check what’s marked.", { problems: problemsOf(error) });
+  return refuse(400, "Please check the marked fields.", { problems: problemsOf(error) });
 }
