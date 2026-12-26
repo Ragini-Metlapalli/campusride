@@ -2,9 +2,12 @@ import { hashPassword } from "better-auth/crypto";
 import { is, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { readDemoPasswords } from "@/env";
-import { db, type Database } from "@/server/db";
+import { db, type Database, type Transaction } from "@/server/db";
 import * as schema from "@/server/db/schema";
-import { demoAccounts } from "./demo-accounts";
+import { addGroup } from "@/server/groups";
+import { confirmStudent } from "@/server/memberships";
+import { demoAccounts, demoId } from "./demo-accounts";
+import { demoGroups } from "./demo-groups";
 
 /** Marks this database as one that contains only made-up data. Needed once, before the first reset. */
 export async function markAsDemo() {
@@ -21,7 +24,7 @@ export async function markAsDemo() {
 }
 
 /** Empties the database and fills it with the start state of the demo. Only the mark stays. */
-export async function resetDemoData() {
+export async function resetDemoData(now = new Date()) {
   const passwords = readDemoPasswords();
   const credentials = await Promise.all(
     demoAccounts.map(async ({ id, role }) => ({
@@ -44,7 +47,17 @@ export async function resetDemoData() {
     await tx.execute(sql`truncate ${sql.join(tables, sql`, `)}`);
     await tx.insert(schema.users).values(demoAccounts);
     await tx.insert(schema.accounts).values(credentials);
+    await addDemoGroups(tx, now);
   });
+}
+
+/** Adds the groups of the start state, with the same functions as the app, so that the same rules apply. */
+export async function addDemoGroups(tx: Transaction, now: Date) {
+  for (const { people, ...group } of demoGroups(now)) {
+    const [organiser, ...others] = people.map(demoId);
+    await addGroup(tx, organiser!, group, now);
+    for (const student of others) await confirmStudent(tx, student, group, now);
+  }
 }
 
 async function isMarkedAsDemo(database: Database) {

@@ -17,6 +17,11 @@ export const demoAccounts = [
   account("Latha Krishnan", "admin", "0000000012", "admin"),
 ];
 
+/** The ID of a dummy account, for example of "priya". */
+export function demoId(short: string) {
+  return `demo-${short}`;
+}
+
 function account(name: string, short: string, phone: string, role: "student" | "admin" = "student") {
-  return { id: `demo-${short}`, name, email: `${short}@campusride.example`, phone, role };
+  return { id: demoId(short), name, email: `${short}@campusride.example`, phone, role };
 }
