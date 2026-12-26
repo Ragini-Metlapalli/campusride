@@ -71,11 +71,11 @@ Before every page, `src/proxy.ts` checks whether the user is signed in. Vercel r
 
 ### ISSUE-22: Nobody can leave or cancel a group yet
 
-Leaving, swapping, changing, and cancelling follow in [phase 4](IMPLEMENTATION_PLAN.md#phase-4-changing-plans). Until then, someone who has joined or started a group stays in it, and cannot join another one for the same journey. The demo data script puts everything back.
+Leaving, swapping, changing, and cancelling follow in [phase 4](IMPLEMENTATION_PLAN.md#phase-4-changing-plans). Until then, someone who has joined or started a group stays in it, and cannot join or ask another one for the same journey. The app says so and links to their group, but does not yet tell them to leave it first (REQ-8). The demo data script puts everything back.
 
 ### ISSUE-23: The demo runs out of upcoming groups
 
-The groups of the start state are planned from the moment of the reset, and the last one leaves four days later. From then on, a search only finds groups that users have created. So `npm run demo:live reset` has to run again shortly before someone tries the site. It also deletes the accounts that users created.
+The groups of the start state are planned from the moment of the reset. For the airport, there is a late cab on every night of the next three weeks. All other groups leave within four days. After that, `npm run demo:live reset` has to run again. It also deletes the accounts that users created.
 
 ### ISSUE-24: Searches may appear in the log of the hosting service
 

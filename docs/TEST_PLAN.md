@@ -18,7 +18,7 @@ After every test with simultaneous actions, the number of seats taken must equal
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-97 | New students go through everything that exists, in one run: from the landing page and signing up to the newest feature, with the mistakes that people make on the way | Every step leads to the next one, nothing has to be loaded again by hand, and everything is still there after signing in again | Browser | 2, 3, 4, 5, 6 | Phase 2: pass on 26 December 2026 with `npm run check`. Four new students: one starts a group for three and shares it, two take the free seats, and one comes too late. On the way: a password that is too short, a form that is only half filled in, a fare in words, pressing a button twice, a second group for the same trip, and signing out and in again. The same was also tried by hand, with the real map and the real place search, on a computer and at the size of a phone, with two tabs at once and with a lost connection. Later phases: not run |
+| TEST-97 | New students go through everything that exists, in one run: from the landing page and signing up to the newest feature, with the mistakes that people make on the way | Every step leads to the next one, nothing has to be loaded again by hand, and everything is still there after signing in again | Browser | 2, 3, 4, 5, 6 | Phase 2: pass on 26 December 2026 with `npm run check`. Four new students: one starts a group for three and shares it, two take the free seats, and one comes too late. On the way: a password that is too short, a form that is only half filled in, a fare in words, pressing a button twice, a second group for the same trip, and signing out and in again. The same was also tried by hand, with the real map and the real place search, on a computer and at the size of a phone, with two tabs at once and with a lost connection. Phase 3: pass on 26 December 2026 with `npm run check`. Two students asked to join the way back. The organiser accepted one and declined the other, and all three open pages showed it by themselves. Later phases: not run |
 
 ### Signing in and profile
 
@@ -51,7 +51,7 @@ Covers [REQ-20](PRODUCT_REQUIREMENTS.md#req-20-privacy).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-11 | A student calls each organiser action on someone else's group, and each administrator action | Every call is refused and nothing changes | Rule | 3, 4, 5, 7 | Not run |
+| TEST-11 | A student calls each organiser action on someone else's group, and each administrator action | Every call is refused and nothing changes | Rule | 3, 4, 5, 7 | Phase 3: pass on 26 December 2026 with `npm run check`, for approving and rejecting. For everyone else, it was as if there were no such request. Later phases: not run |
 | TEST-12 | Group details are requested by an outsider, by a former member, by a member before the group is settled, and by a member after the contact time | No phone numbers in any response. No member names in the first two | Rule | 2, 4 | Phase 2: pass on 26 December 2026 with `npm run check`. Neither the data of the server nor the page as it was sent held a number, or the name of a member who is not the organiser. Members saw the numbers from the closing time until 24 hours after departure. Later phases: not run |
 
 ### Entering a trip
@@ -78,7 +78,7 @@ Covers [REQ-4](PRODUCT_REQUIREMENTS.md#req-4-finding-groups).
 | TEST-19 | Places 1.9 km and 2.1 km away | The first is shown, the second is not | Rule | 2 | Pass on 26 December 2026 with `npm run check`. Tried in several directions from the place |
 | TEST-20 | Search for 11:45 pm when a group leaves at 12:30 am the next day | Shown as a close match, and the next day is clearly marked | Rule, browser | 2 | Pass on 26 December 2026 with `npm run check`. "Next day" stood next to the time |
 | TEST-21 | Groups 7 hours 50 minutes and 8 hours 10 minutes away | The first is listed under "Other times". The second is not shown | Rule | 2 | Pass on 26 December 2026 with `npm run check` |
-| TEST-22 | Groups that are full, past their closing time, booking, cancelled, or disabled, or that rejected or removed the student | None are shown | Rule | 2, 3, 4, 5 | Phase 2: pass on 26 December 2026 with `npm run check`. Full groups and groups past their closing time were not shown. Later phases: not run |
+| TEST-22 | Groups that are full, past their closing time, booking, cancelled, or disabled, or that rejected or removed the student | None are shown | Rule | 2, 3, 4, 5 | Phase 2: pass on 26 December 2026 with `npm run check`. Full groups and groups past their closing time were not shown. Phase 3: pass on 26 December 2026 with `npm run check`, for groups that rejected the student. Later phases: not run |
 | TEST-23 | Search again while in a group for the same journey, and search when nothing fits | The first says so and links to that group. The second says so and offers to create one | Browser | 2 | Pass on 26 December 2026 with `npm run check` |
 
 ### Open groups
@@ -107,14 +107,15 @@ Covers [REQ-7](PRODUCT_REQUIREMENTS.md#req-7-asking-an-approval-based-group).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-29 | Ask to join, then get approved | The student is told the deadline and what the organiser will see. The organiser sees the name and email address. After approval, the student is confirmed and told | Browser | 3 | Not run |
-| TEST-30 | A student calls the API directly to join an approval-based group, without asking first | Refused. The student is not confirmed | Rule | 3 | Not run |
-| TEST-31 | Reject a student who has other requests waiting | Only this request is rejected. The others keep waiting | Rule | 3 | Not run |
-| TEST-32 | Approve when the group is full | Refused with a message. The request keeps waiting | Rule | 3 | Not run |
-| TEST-33 | A rejected student asks again, and a student who withdrew asks again | The first is refused, the second is accepted | Rule | 3 | Not run |
-| TEST-34 | One student presses the button to ask twice quickly | One request | Rule | 3 | Not run |
-| TEST-35 | Two different students are approved for the last seat at the same moment | Exactly one is confirmed. The other request keeps waiting | Rule | 3 | Not run |
-| TEST-36 | One request is approved and rejected at the same moment | One of the two takes effect. A seat is taken only if it was approved | Rule | 3 | Not run |
+| TEST-29 | Ask to join, then get approved | The student is told the deadline and what the organiser will see. The organiser sees the name and email address. After approval, the student is confirmed and told | Browser | 3 | Pass on 26 December 2026 with `npm run check`. The page said who decides, what they see, and until when. Both open pages showed the answer by themselves |
+| TEST-30 | A student calls the API directly to join an approval-based group, without asking first | Refused. The student is not confirmed | Rule | 3 | Pass on 26 December 2026 with `npm run check` |
+| TEST-31 | Reject a student who has other requests waiting | Only this request is rejected. The others keep waiting | Rule | 3 | Pass on 26 December 2026 with `npm run check` |
+| TEST-32 | Approve when the group is full | Refused with a message. The request keeps waiting | Rule | 3 | Pass on 26 December 2026 with `npm run check`. When a seat became free, the request could still be approved |
+| TEST-33 | A rejected student asks again, and a student who withdrew asks again | The first is refused, the second is accepted | Rule | 3 | Pass on 26 December 2026 with `npm run check` |
+| TEST-34 | One student presses the button to ask twice quickly | One request | Rule | 3 | Pass on 26 December 2026 with `npm run check`. 15 rounds, and both answers said that it worked |
+| TEST-35 | Two different students are approved for the last seat at the same moment | Exactly one is confirmed. The other request keeps waiting | Rule | 3 | Pass on 26 December 2026 with `npm run check`. 20 rounds |
+| TEST-36 | One request is approved and rejected at the same moment | One of the two takes effect. A seat is taken only if it was approved | Rule | 3 | Pass on 26 December 2026 with `npm run check`. 20 rounds, and both outcomes occurred |
+| TEST-99 | An organiser answers several requests one after the other, presses twice on the same spot, loses the connection once, and fills the cab, on phones and on a computer | Each press answers the person whose button it was, because no button moves | Browser | 3 | Pass on 26 December 2026 with `npm run check`. At nine widths from 320 to 1280 pixels, every button kept its place, also with a very long name and address, next to a message, after an update, and when the cab was full. A request that appeared under the finger was not answered |
 
 ### One group per journey
 
@@ -126,13 +127,13 @@ Covers [REQ-8](PRODUCT_REQUIREMENTS.md#req-8-one-group-per-journey).
 | TEST-38 | Two groups 3.8 km and 15 hours apart both fit one search. The student joins one, then tries the other | They count as the same journey. The same holds when the places are hundreds of km from the campus | Rule | 2 | Pass on 26 December 2026 with `npm run check`. Tried for the airport and for Chennai, almost 300 km away. 50,000 random pairs that fit one search were always the same journey |
 | TEST-39 | The student is in a group, and tries one 4.2 km away, and one at the same place 16 hours 10 minutes later | Both are allowed, because they are different journeys | Rule | 2 | Pass on 26 December 2026 with `npm run check` |
 | TEST-40 | One student joins two open groups for the same journey at the same moment | Exactly one confirmation | Rule | 2 | Pass on 26 December 2026 with `npm run check`. Ten rounds. Creating and joining at the same moment also gave one group |
-| TEST-41 | A student has three requests waiting from one search and is approved in one | The other two are withdrawn, and their organisers see them as no longer active. The student gets one notification | Rule, browser | 3 | Not run |
-| TEST-42 | The same student also has requests waiting for the return trip, for a place 10 km away, and for the same place 24 hours later | Those keep waiting | Rule | 3 | Not run |
-| TEST-43 | Two organisers approve the same student at the same moment | Exactly one confirmation. The other organiser is told that the request is no longer active | Rule | 3 | Not run |
-| TEST-44 | A student joins an open group while an organiser approves them elsewhere | Exactly one confirmation | Rule | 3 | Not run |
-| TEST-45 | A student sends a new request while they are being confirmed elsewhere for that journey | No request for that journey is left waiting | Rule | 3 | Not run |
-| TEST-46 | A student with requests waiting creates a group for that journey | They are told how many will be withdrawn. After they agree, they are in their group, and the requests are withdrawn | Rule, browser | 3 | Not run |
-| TEST-47 | A member asks an approval-based group for the same journey | Refused, and told to leave first | Rule | 3 | Not run |
+| TEST-41 | A student has three requests waiting from one search and is approved in one | The other two are withdrawn, and their organisers see them as no longer active. The student gets one notification | Rule, browser | 3 | Pass on 26 December 2026 with `npm run check`. The two other organisers saw "Cancelled". The notification named them |
+| TEST-42 | The same student also has requests waiting for the return trip, for a place 10 km away, and for the same place 24 hours later | Those keep waiting | Rule | 3 | Pass on 26 December 2026 with `npm run check` |
+| TEST-43 | Two organisers approve the same student at the same moment | Exactly one confirmation. The other organiser is told that the request is no longer active | Rule | 3 | Pass on 26 December 2026 with `npm run check`. 20 rounds |
+| TEST-44 | A student joins an open group while an organiser approves them elsewhere | Exactly one confirmation | Rule | 3 | Pass on 26 December 2026 with `npm run check`. 20 rounds, also with creating a group instead of joining one |
+| TEST-45 | A student sends a new request while they are being confirmed elsewhere for that journey | No request for that journey is left waiting | Rule | 3 | Pass on 26 December 2026 with `npm run check`. 20 rounds |
+| TEST-46 | A student with requests waiting creates a group for that journey | They are told how many will be withdrawn. After they agree, they are in their group, and the requests are withdrawn | Rule, browser | 3 | Pass on 26 December 2026 with `npm run check`. The form named the number, and asked once more. Neither pressing Enter twice nor a second tap in the moment when the question appeared counted as an answer |
+| TEST-47 | A member asks an approval-based group for the same journey | Refused, and told to leave first | Rule | 3, 4 | Phase 3: pass on 26 December 2026 with `npm run check`. They were refused, and led to their own group. That they have to leave it first will be said once leaving exists. Later phases: not run |
 | TEST-48 | The database is asked directly to save two confirmed memberships for one journey, on either side of midnight | The database refuses the second one | Rule | 2 | Pass on 26 December 2026 with `npm run check`. It also refused more members than seats, and fewer seats than members. The code and the database agreed on 6,000 random pairs, most of them right at the limit |
 
 ### Swapping groups
@@ -180,7 +181,7 @@ Covers [REQ-12](PRODUCT_REQUIREMENTS.md#req-12-closing-and-finishing).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-66 | A group reaches its closing time, not full and not booking, with a request waiting | Nobody new can join, the request shows as expired and can no longer be approved, rejected, or withdrawn, and members see each other's numbers | Rule | 2, 3 | Phase 2: pass on 26 December 2026 with `npm run check`. Nobody could join from the closing time on, and members saw each other's numbers. Later phases: not run |
+| TEST-66 | A group reaches its closing time, not full and not booking, with a request waiting | Nobody new can join, the request shows as expired and can no longer be approved, rejected, or withdrawn, and members see each other's numbers | Rule | 2, 3 | Phase 2: pass on 26 December 2026 with `npm run check`. Nobody could join from the closing time on, and members saw each other's numbers. Phase 3: pass on 26 December 2026 with `npm run check`. The request showed as expired to both sides, and nobody could answer or withdraw it. Later phases: not run |
 | TEST-67 | A student whose group has departed joins a later one to the same place | Confirmed, without doing anything first. In the departed group they still count as a member, with the same contact details and fare | Rule | 2 | Pass on 26 December 2026 with `npm run check` |
 | TEST-68 | After departure, the organiser and a member try to change, cancel, book, remove someone, and leave | All are refused | Rule | 4 | Not run |
 
@@ -225,9 +226,9 @@ Covers [REQ-17](PRODUCT_REQUIREMENTS.md#req-17-notifications) and [REQ-18](PRODU
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-75 | Each event in the table of REQ-17 | Exactly the listed people get one each | Rule | 3, 4, 5 | Not run |
-| TEST-76 | An action that fails | No notification is saved | Rule | 3 | Not run |
-| TEST-77 | A student with two upcoming groups, one request waiting, and one past group signs in again | Upcoming groups and the request come first, soonest first, then the past one. The request shows when it ends. Unread notifications are still there | Browser | 2, 3 | Phase 2: pass on 26 December 2026 with `npm run check`. Two upcoming groups and a past one, in a new session. Later phases: not run |
+| TEST-75 | Each event in the table of REQ-17 | Exactly the listed people get one each | Rule | 3, 4, 5 | Phase 3: pass on 26 December 2026 with `npm run check`, for asking, creating, joining, approving, and rejecting. Later phases: not run |
+| TEST-76 | An action that fails | No notification is saved | Rule | 3 | Pass on 26 December 2026 with `npm run check`. This also held when saving the notification itself failed |
+| TEST-77 | A student with two upcoming groups, one request waiting, and one past group signs in again | Upcoming groups and the request come first, soonest first, then the past one. The request shows when it ends. Unread notifications are still there | Browser | 2, 3 | Phase 2: pass on 26 December 2026 with `npm run check`. Two upcoming groups and a past one, in a new session. Phase 3: pass on 26 December 2026 with `npm run check`. The request showed when it ends, and what was unread was still unread after signing in again. Later phases: not run |
 
 ### Reports and administration
 
@@ -249,7 +250,9 @@ Covers [REQ-21](PRODUCT_REQUIREMENTS.md#req-21-errors-and-usability).
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
 | TEST-82 | Seats 1, 7, or 2.5, a fare of 0, below 0, or above its limit, text in number fields, and text above its limit, sent straight to the API | Refused with a message. Nothing is saved | Rule | 2 | Pass on 26 December 2026 with `npm run check`. Nothing was saved |
-| TEST-83 | Open every page on a phone-sized screen, while it is loading, and with nothing to show | Everything can be read and used, and each state says what is going on | Browser | 1, 2, 3, 4, 5 | Phase 1: pass on 26 December 2026 with `npm run check`. Every page at 1280 by 720 and at the size of a Pixel 7, also with a slow database, without a phone number, when a page fails, and without the database. Phase 2: pass on the same day with the same command, for the trip form, the results, a group, a new group, and My trips. No two texts, icons, or fields lay on top of each other at any of five widths from 320 to 1280 pixels, also with a name of 100 characters. An open page updated itself without flickering or jumping, also on a slow connection, and stayed as it was without one. Later phases: not run |
+| TEST-83 | Open every page on a phone-sized screen, while it is loading, and with nothing to show | Everything can be read and used, and each state says what is going on | Browser | 1, 2, 3, 4, 5 | Phase 1: pass on 26 December 2026 with `npm run check`. Every page at 1280 by 720 and at the size of a Pixel 7, also with a slow database, without a phone number, when a page fails, and without the database. Phase 2: pass on the same day with the same command, for the trip form, the results, a group, a new group, and My trips. No two texts, icons, or fields lay on top of each other at any of five widths from 320 to 1280 pixels, also with a name of 100 characters. An open page updated itself without flickering or jumping, also on a slow connection, and stayed as it was without one. Phase 3: pass on 26 December 2026 with `npm run check`, for asking and answering, a new group with approval, and the notifications, also with none. Later phases: not run |
+| TEST-100 | The connection breaks, is slow, or comes back while someone joins, asks, or answers | They read what happened until they press the next button. If the page already shows that it worked, nothing claims that it did not | Browser | 3 | Pass on 26 December 2026 with `npm run check`. The message was there at once, also when the page had updated itself in the meantime, and was still there three updates later |
+| TEST-101 | Fill in half of a form, look at something else, and come back. Then someone else signs in in the same browser | What was entered is still there, and nobody else sees it | Browser | 3 | Pass on 26 December 2026 with `npm run check`. The search and the form for a new group, after a look at the notifications and after changing the trip. Signing out in one tab also emptied the others |
 | TEST-84 | Two students on two phones: create, find, join, chat, book | It works from start to finish on the deployed site | Phone | 6 | Not run |
 
 ### Travel periods
@@ -268,5 +271,5 @@ Covers [REQ-23](PRODUCT_REQUIREMENTS.md#req-23-demo-start-state).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-87 | Reset the demo data, sign in as a student who is still looking, and search for the airport tomorrow night | There are groups to join. The other dummy students are already in theirs, and My trips shows them | Browser | 2, 3, 4 | Phase 2: pass on 26 December 2026 with `npm run check`. Three groups for tomorrow night, one of them under "Other times". Later phases: not run |
-| TEST-88 | Check the start state against the rules after a reset, also when the reset runs just before midnight | No student is in two groups for the same journey, no group has too many members, and every upcoming group is still upcoming | Rule | 2, 3, 4 | Phase 2: pass on 26 December 2026 with `npm run check`. Tried with resets at midnight, 6:45 am, 1:20 pm, 10:59 pm, and 11:59 pm. Later phases: not run |
+| TEST-87 | Reset the demo data, sign in as a student who is still looking, and search for the airport tomorrow night | There are groups to join. The other dummy students are already in theirs, and My trips shows them | Browser | 2, 3, 4 | Phase 2: pass on 26 December 2026 with `npm run check`. Three groups for tomorrow night, one of them under "Other times". Phase 3: pass on 26 December 2026 with `npm run check`. Rohan found three approval-based cabs to the station. Later phases: not run |
+| TEST-88 | Check the start state against the rules after a reset, also when the reset runs just before midnight | No student is in two groups for the same journey, no group has too many members, and every upcoming group is still upcoming | Rule | 2, 3, 4 | Phase 2: pass on 26 December 2026 with `npm run check`. Tried with resets at midnight, 6:45 am, 1:20 pm, 10:59 pm, and 11:59 pm. Phase 3: pass on 26 December 2026 with `npm run check`. For three weeks after a reset, there was a late cab to the airport every night. Later phases: not run |

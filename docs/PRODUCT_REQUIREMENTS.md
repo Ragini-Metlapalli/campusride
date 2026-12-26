@@ -99,7 +99,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Users can also sign up with a name, an email address, and a password, and are signed in at once ([DEC-21](DECISIONS.md#dec-21-users-can-sign-up-on-the-demo-site)). The new account is always an ordinary student's, and nothing else about it can be chosen.
 - An email address can have only one account. Whether the address belongs to the person is not checked, and no mail is ever sent. The sign-up page says so, and also says that accounts are cleared now and then.
 - The passwords of the dummy accounts are not shown on the site. The project owner gives them to the people who need them.
-- Someone who comes back within the signed-in time is still signed in, unless they signed out.
+- Someone who comes back within the signed-in time is still signed in, unless they signed out. Signing out counts for every open tab of the browser.
 - Signed-out users see only the landing page, the sign-in page, and the sign-up page. Any other page sends them to sign in, and then on to the page they wanted. The API refuses their requests.
 - A wrong email address or password is refused with one message that does not say which of them was wrong. Attempts beyond the limit are blocked, and the message says when to try again. The same limit applies to signing up.
 - A suspended student is refused at their next action, even if they are already signed in.
@@ -130,7 +130,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Results are ordered by a score, lowest first. The score is the number of minutes between the two times, plus the distance between the two places and the distance between the two campus ends, both turned into minutes with the distance weight. If two groups have the same score, the one with more members comes first, and then the older one.
 - Close matches come first. The rest appear under "Other times".
 - Each result gives its reasons, such as "leaves 20 minutes after your time", "300 m from campus", and "2 seats left".
-- Groups that rejected or removed the student are not shown.
+- Groups that rejected or removed the student are not shown. Groups that they have asked already are marked.
 - If the student is already in a group for the same journey (REQ-8), the page says so and links to it.
 - If nothing fits, the page says so and offers to create a group, as long as there is still time for others to join it (REQ-5).
 - Results stay when the time of the search comes, because a later group can still fit.
@@ -140,6 +140,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - The student sees matching groups first, and can still create their own.
 - They choose the joining type (open or approval-based), the number of seats, and optionally a fare. Open is selected by default. The joining type cannot be changed later.
 - Departure must be late enough that the closing time is still in the future. Otherwise the group would close at once.
+- If the student changes the trip while they fill in the form, their other choices stay. Only the fare is asked again when the cab goes somewhere else.
 - The number of seats has to be a whole number within the group size.
 - The organiser is a confirmed member from the start, and takes one seat.
 - A student cannot start more groups within 24 hours than the limit for new groups.
@@ -157,10 +158,10 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 - A student asks to join, and is confirmed only when the organiser approves. Nobody can join such a group directly.
 - Before asking, the student is told that the organiser will see their name and email address, and when the request will end at the latest.
-- The organiser approves or rejects each request individually.
+- The organiser approves or rejects each request individually. Every request keeps its place in their list and shows what became of it, so that nobody is answered by mistake.
 - A request waits until it is approved, rejected, or withdrawn, or until the group starts booking, is cancelled or disabled, or reaches its closing time. In the last case it shows as expired, and nobody is notified.
 - A full group takes no new requests. Requests that are already waiting stay, and can be approved if a seat becomes free.
-- Approving fails with a clear message if the group is full or the request is no longer waiting.
+- Approving fails with a clear message if the group is full or the request is no longer waiting. Giving the same answer twice changes nothing and is not an error. If the student took the request back and asked again in the meantime, the answer counts for the new request.
 - A student can have only one request waiting in a group.
 - A student who was rejected or removed cannot ask the same group again. A student who withdrew or left, or whose request was closed by a booking, can.
 - If the group's details have changed since the student saw them, nothing happens yet. The app shows the new details and asks again.
@@ -245,13 +246,14 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 - Nobody is notified about their own action, except that a student always gets a notification when they are confirmed.
 - If one event matches two rows of the table, a person gets one notification that says both.
-- A bell shows the number of unread notifications. Each one links to its group, and they are still there after signing in again.
+- A bell shows the number of unread notifications. Each one links to its group, and they are still there after signing in again. Opening the list marks them as read.
+- If a student asks, takes the request back, and asks again, the organiser keeps only the latest notification about it.
 - A change and its notifications are saved together, so one never exists without the other.
 
 ### REQ-18: My trips
 
 - It lists the student's upcoming groups and waiting requests, soonest first, followed by past ones.
-- A waiting request shows when it ends, with a reminder that the student can ask other groups or join an open one in the meantime.
+- A waiting request shows when it ends, with a reminder that the student can ask other groups or join an open one in the meantime. One whose time has run out says so until the group has left, because nobody is notified about it (REQ-7).
 
 ### REQ-19: Reports and administration
 
@@ -271,7 +273,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 ### REQ-21: Errors and usability
 
 - Every error says what happened and what to do next. For example: "This group just filled up. Here are other groups for your journey."
-- If an action fails, nothing is half saved, and the form keeps what the student typed.
+- If an action fails, nothing is half saved, and the form keeps what the student typed. A form that is only half filled in is still so when the student comes back to it in the same tab. The form above the results always shows the trip that they are for.
 - Forms do not offer what cannot be chosen, such as past dates. The server checks everything again, by its own clock, because time passes while a form is open and the clock of a device can be wrong.
 - Pages that are loading or have nothing to show say so.
 - Every page works in a phone's browser as well as on a computer.
@@ -287,6 +289,6 @@ Not in the MVP. See [DEC-11](DECISIONS.md#dec-11-travel-periods-come-last).
 
 - The demo site never starts empty. Dummy students have already created and joined groups, so there is something to find, join, and manage from the first minute.
 - The groups cover the main situations: open and approval-based, almost full, settled, waiting for an answer, late at night, in both directions, and in the past.
-- Dates are relative to the moment of the reset, so there are always upcoming trips.
+- Dates are relative to the moment of the reset, so there are always upcoming trips. For the busiest trip, a late cab to the airport, there is one on every night of the next three weeks.
 - The start state follows the same rules as everything else. For example, no student is in two groups for the same journey.
 - One command puts everything back to this state. Accounts that users created by signing up are deleted.

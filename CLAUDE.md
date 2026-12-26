@@ -40,6 +40,7 @@ CampusRide is a college-focused cab-pooling application.
 - Before designing or wording a screen, look at how real websites solve the same detail.
 - Show the simple case. If a newcomer does not need a control, leave it out or move it out of the way, and explain rules behind a small info button instead of in the text.
 - Write the way a person talks to a student: short sentences and everyday words, no rules and no technical terms. Read every sentence aloud before keeping it.
+- Use the words that people know from other websites, and the same word for an action and its result. A request is sent, accepted, declined, or cancelled, or it expires. So a button "Accept" leads to "Accepted".
 - Always write "Today" and "Tomorrow" together with the date.
 - Changes that arrive by themselves must never make a page flicker, jump, or go blank, also on a slow or lost connection.
 

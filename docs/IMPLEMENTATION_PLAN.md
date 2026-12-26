@@ -47,7 +47,7 @@ This document sets out the agreed implementation phases, with their dependencies
 | TASK-10 | Rules as plain functions in `src/rules/`: distance, same journey, ordering of results, and whether a group has closed or finished at a given time | REQ-4, REQ-8, REQ-12 | Done |
 | TASK-11 | Tables for groups and memberships, locked transactions (DEC-18), and the database rules (DEC-19), which were proven on Neon first | REQ-8 | Done |
 | TASK-12 | Trip form and search results | REQ-3, REQ-4 | Done |
-| TASK-13 | Create and join open groups, with one group per journey. The form does not ask for the joining type yet, because approval-based groups follow in phase 3. Someone who is already in a group for the journey is refused, with a link to it, until swapping is built in phase 4 | REQ-5, REQ-6, REQ-8 | Done |
+| TASK-13 | Create and join open groups, with one group per journey. The form asks for the joining type only from phase 3 on, which brings approval-based groups. Someone who is already in a group for the journey is refused, with a link to it, until swapping is built in phase 4 | REQ-5, REQ-6, REQ-8 | Done |
 | TASK-14 | Group page: seats, members, fare, phone numbers, and WhatsApp chat. Closing and finishing by the clock | REQ-12, REQ-14, REQ-16, REQ-20 | Done |
 | TASK-15 | The My trips page | REQ-18 | Done |
 | TASK-16 | Button for sharing a group on WhatsApp | REQ-15 | Done |
@@ -67,11 +67,11 @@ This document sets out the agreed implementation phases, with their dependencies
 
 | ID | Task | Requirements | Status |
 |---|---|---|---|
-| TASK-18 | Ask to join, withdraw, approve, and reject, with the deadline for a request | REQ-7 | Not started |
-| TASK-19 | Automatic withdrawal of other requests | REQ-8 | Not started |
-| TASK-20 | Notifications with the bell, also for the events of phase 2. Waiting requests on the My trips page | REQ-17, REQ-18 | Not started |
+| TASK-18 | Ask to join, withdraw, approve, and reject, with the deadline for a request | REQ-7 | Done |
+| TASK-19 | Automatic withdrawal of other requests | REQ-8 | Done |
+| TASK-20 | Notifications with the bell, also for the events of phase 2. Waiting requests on the My trips page | REQ-17, REQ-18 | Done |
 
-**Tests:** TEST-29 to TEST-36, TEST-41 to TEST-47, TEST-76; its part of TEST-11, TEST-22, TEST-66, TEST-75, TEST-77, TEST-83, TEST-87, TEST-88, TEST-97
+**Tests:** TEST-29 to TEST-36, TEST-41 to TEST-46, TEST-76, TEST-99 to TEST-101; its part of TEST-11, TEST-22, TEST-47, TEST-66, TEST-75, TEST-77, TEST-83, TEST-87, TEST-88, TEST-97
 
 **Main risk:** two organisers approving the same student at the same moment.
 
@@ -83,13 +83,13 @@ This document sets out the agreed implementation phases, with their dependencies
 
 | ID | Task | Requirements | Status |
 |---|---|---|---|
-| TASK-21 | Leave, with handover | REQ-10 | Not started |
+| TASK-21 | Leave, with handover. From then on, whoever is refused a second ride for a journey is also told to leave the first one (REQ-8) | REQ-10, REQ-8 | Not started |
 | TASK-22 | Change, remove, and cancel | REQ-11 | Not started |
 | TASK-23 | Booking status | REQ-13 | Not started |
 | TASK-24 | Swap groups | REQ-9 | Not started |
 | TASK-25 | Show the new details when they change while someone is joining or asking | REQ-6, REQ-7 | Not started |
 
-**Tests:** TEST-28, TEST-49 to TEST-65, TEST-68 to TEST-70, TEST-91; its part of TEST-11, TEST-12, TEST-22, TEST-75, TEST-83, TEST-87, TEST-88, TEST-95, TEST-97
+**Tests:** TEST-28, TEST-49 to TEST-65, TEST-68 to TEST-70, TEST-91; its part of TEST-11, TEST-12, TEST-22, TEST-47, TEST-75, TEST-83, TEST-87, TEST-88, TEST-95, TEST-97
 
 **Main risk:** several of these happening at the same moment.
 
