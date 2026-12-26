@@ -1,9 +1,12 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, type ComponentProps, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { serverProblem } from "@/messages";
 import { settings } from "@/settings";
 import { buttonStyles } from "./button-styles";
+import { Field } from "./field";
+import { send } from "./send";
+import { useIsReady } from "./use-is-ready";
 
 const kinds = {
   "sign-in": { address: "/api/auth/sign-in/email", button: "Sign in", busyButton: "Signing in…" },
@@ -16,14 +19,7 @@ export function AccountForm({ kind, nextPath }: { kind: Kind; nextPath: string }
   const [problem, setProblem] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const { button, busyButton } = kinds[kind];
-
-  // On a slow phone the form is visible before this code has loaded. Until then the button
-  // waits, because pressing it would only reload the page and lose what was typed.
-  const isReady = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const isReady = useIsReady();
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,7 +27,7 @@ export function AccountForm({ kind, nextPath }: { kind: Kind; nextPath: string }
     setIsBusy(true);
     setProblem("");
 
-    const newProblem = await send(kind, form);
+    const newProblem = await sendAccount(kind, form);
     if (newProblem) {
       setProblem(newProblem);
       setIsBusy(false);
@@ -44,9 +40,10 @@ export function AccountForm({ kind, nextPath }: { kind: Kind; nextPath: string }
   return (
     <form method="post" onSubmit={submit} className="mt-8 grid gap-5">
       {kind === "sign-up" && (
-        <Field label="Name" name="name" autoComplete="name" maxLength={settings.signUp.maxNameLength} />
+        <Field required label="Name" name="name" autoComplete="name" maxLength={settings.signUp.maxNameLength} />
       )}
       <Field
+        required
         label="Email"
         name="email"
         type="email"
@@ -54,9 +51,10 @@ export function AccountForm({ kind, nextPath }: { kind: Kind; nextPath: string }
         hint={kind === "sign-up" ? "Any email works. We never send mail." : undefined}
       />
       {kind === "sign-in" ? (
-        <Field label="Password" name="password" type="password" autoComplete="current-password" />
+        <Field required label="Password" name="password" type="password" autoComplete="current-password" />
       ) : (
         <Field
+          required
           label="Password"
           name="password"
           type="password"
@@ -75,49 +73,21 @@ export function AccountForm({ kind, nextPath }: { kind: Kind; nextPath: string }
   );
 }
 
-function Field({ label, hint, ...input }: { label: string; hint?: string } & ComponentProps<"input">) {
-  const id = useId();
-  const hintId = hint && `${id}-hint`;
-  return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="font-medium">
-        {label}
-      </label>
-      <input
-        {...input}
-        id={id}
-        aria-describedby={hintId}
-        required
-        className="min-h-11 rounded-lg border border-field bg-white px-3"
-      />
-      {hint && (
-        <p id={hintId} className="text-sm text-muted">
-          {hint}
-        </p>
-      )}
-    </div>
-  );
-}
-
 /** Returns what went wrong, in words for the user, or nothing if it worked. */
-async function send(kind: Kind, form: FormData): Promise<string | undefined> {
-  const response = await fetch(kinds[kind].address, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(Object.fromEntries(form)),
-  }).catch(() => null);
+async function sendAccount(kind: Kind, form: FormData): Promise<string | undefined> {
+  const { ok, status, headers, answer } = await send(kinds[kind].address, Object.fromEntries(form));
+  if (ok) return undefined;
 
-  if (!response) return "We can’t connect right now. Check your internet connection and try again.";
-  if (response.ok) return undefined;
-
-  switch (response.status) {
+  switch (status) {
+    case 0:
+      return answer.message;
     case 400:
     case 401:
     case 409:
       // For signing in, deliberately the same for a wrong address and a wrong password.
-      return kind === "sign-in" ? "Incorrect email or password. Please try again." : (await response.json()).message;
+      return kind === "sign-in" ? "Incorrect email or password. Please try again." : answer.message;
     case 429:
-      return `Too many attempts. Please try again in ${response.headers.get("x-retry-after") ?? 60} seconds.`;
+      return `Too many attempts. Please try again in ${headers.get("x-retry-after") ?? 60} seconds.`;
     default:
       return serverProblem;
   }

@@ -1,7 +1,7 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { serverProblem } from "@/messages";
 import { signUpInput } from "@/rules/sign-up";
-import { apiRoute } from "@/server/api-route";
+import { apiRoute, refuse } from "@/server/api-route";
 import { auth } from "@/server/auth";
 
 const createAccount = toNextJsHandler(auth).POST;
@@ -24,7 +24,3 @@ export const POST = apiRoute(async (request) => {
     ? refuse(409, "There’s already an account with this email. Please sign in instead.")
     : refuse(500, serverProblem);
 });
-
-function refuse(status: number, message: string) {
-  return Response.json({ message }, { status });
-}

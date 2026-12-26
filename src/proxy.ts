@@ -1,6 +1,6 @@
 import { APIError } from "better-auth/api";
 import { NextResponse, type NextRequest } from "next/server";
-import { serverProblem } from "@/messages";
+import { serverProblem, signedOut } from "@/messages";
 import {
   PUBLIC_API_PATHS,
   PUBLIC_PATHS,
@@ -44,7 +44,7 @@ export async function proxy(request: NextRequest) {
   } else if (session || isPublicPage) {
     response = NextResponse.next();
   } else if (isApi) {
-    response = NextResponse.json({ message: "You’re signed out. Please sign in and try again." }, { status: 401 });
+    response = NextResponse.json({ message: signedOut }, { status: 401 });
   } else {
     response = NextResponse.redirect(new URL(withNext(SIGN_IN_PATH, pathname + search), request.url));
   }

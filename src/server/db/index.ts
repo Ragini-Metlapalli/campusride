@@ -11,8 +11,10 @@ shared.databasePool ??= createPool();
 
 export const db = drizzle(shared.databasePool, { schema });
 
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 /** Anything that can run queries: the database itself, or a transaction in progress. */
-export type Database = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Database = typeof db | Transaction;
 
 function createPool() {
   const pool = new Pool({
@@ -28,5 +30,7 @@ function createPool() {
   // The database may close a connection that nobody is using. Without a listener, that would
   // stop the whole server. The next query simply opens a new one.
   pool.on("error", (error) => console.error("An unused database connection was lost:", error.message));
+  // The same while a connection is in use. The query that was waiting for it fails as well, and says so.
+  pool.on("connect", (client) => client.on("error", () => {}));
   return pool;
 }
