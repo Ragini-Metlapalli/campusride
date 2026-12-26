@@ -11,7 +11,7 @@ import { editPath, readTrip, withTrip } from "@/rules/trip-address";
 import { tripInput } from "@/rules/trips";
 import { requireUser } from "@/server/current-user";
 
-export const metadata: Metadata = { title: "Start a group" };
+export const metadata: Metadata = { title: "Create a ride" };
 
 export default async function NewGroupPage({ searchParams }: PageProps<"/groups/new">) {
   const user = await requireUser();
@@ -27,7 +27,7 @@ export default async function NewGroupPage({ searchParams }: PageProps<"/groups/
 
   return (
     <div className="mx-auto max-w-xl py-8 sm:py-12">
-      <h1 className="text-3xl font-bold tracking-tight">Start a group</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Create a ride</h1>
       <p className="mt-2 mb-6 text-muted">
         Others going your way can join until {timeBeforeDeparture} before you leave.
       </p>

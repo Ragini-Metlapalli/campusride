@@ -123,7 +123,7 @@ test("the notice about the connection does not flash because of one lost request
 
 test("on a very slow connection, updates do not keep someone from joining", async ({ page }) => {
   await page.goto(groupPath("demo-airport-second-night"));
-  const button = page.getByRole("button", { name: "Join this group" });
+  const button = page.getByRole("button", { name: "Join this ride" });
   await expect(button).toBeEnabled();
   // Every page takes longer than the time between two updates.
   await page.route(`**${groupPath("demo-airport-second-night")}*`, async (route) => {
@@ -151,7 +151,7 @@ test("My trips and the notifications update themselves as well, also when there 
   await trips.goto(TRIPS_PATH);
   await news.goto(NOTIFICATIONS_PATH);
   await expect(trips.getByRole("heading", { name: "No trips yet" })).toBeVisible();
-  await expect(news.getByRole("heading", { name: "Nothing new yet" })).toBeVisible();
+  await expect(news.getByRole("heading", { name: "No notifications yet" })).toBeVisible();
   await joinGroup(person("Ananya").id, lateCab);
   for (const each of [trips, news]) await each.clock.runFor(10_000);
   await expect(trips.getByRole("listitem")).toContainText("12:30 am");
@@ -179,7 +179,7 @@ test("questions and updates that never get an answer do not stop the later ones 
 test("the number at the bell changes together with the page", async ({ page }) => {
   const unread = await countUnread(person("Meera").id);
   await page.goto(groupPath("demo-airport-second-night"));
-  await page.getByRole("button", { name: "Join this group" }).click();
+  await page.getByRole("button", { name: "Join this ride" }).click();
   await expect(page.getByRole("heading", { name: "You’re in!" })).toBeVisible();
   // The bell itself would only ask after ten seconds.
   await expect(page.getByRole("link", { name: `Notifications, ${unread + 1} new` })).toBeVisible({ timeout: 2_000 });
@@ -251,7 +251,7 @@ test("when the session has ended, an open page closes without a click", async ({
 test("on a small phone, neither the notice about the connection nor the navigation covers a message", async ({ context, page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(groupPath("demo-airport-second-night"));
-  const [heading, button] = [page.getByRole("heading", { level: 1 }), page.getByRole("button", { name: "Join this group" })];
+  const [heading, button] = [page.getByRole("heading", { level: 1 }), page.getByRole("button", { name: "Join this ride" })];
   await expect(button).toBeEnabled();
   const [notice, message] = [page.getByText("You’re offline."), page.getByText(noConnection)];
   /** From where to where something is on the screen. */
@@ -277,14 +277,14 @@ test("on a small phone, neither the notice about the connection nor the navigati
 
 test("when the site has a problem, pressing Join says so, and the page stays", async ({ page }) => {
   await page.goto(groupPath("demo-airport-second-night"));
-  const button = page.getByRole("button", { name: "Join this group" });
+  const button = page.getByRole("button", { name: "Join this ride" });
   await expect(button).toBeEnabled();
   await db.execute(sql`alter table sessions rename to hidden_sessions`);
   try {
     await button.click();
     await expect(page.getByText("Something went wrong on our side. Please try again in a minute.")).toBeVisible();
     await page.waitForTimeout(500);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cab to Kempegowda International Airport");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ride to Kempegowda International Airport");
   } finally {
     await db.execute(sql`alter table hidden_sessions rename to sessions`);
   }
@@ -292,7 +292,7 @@ test("when the site has a problem, pressing Join says so, and the page stays", a
 
 test("pressing Join without a connection says so, and the page stays", async ({ context, page }) => {
   await page.goto(groupPath("demo-airport-second-night"));
-  const button = page.getByRole("button", { name: "Join this group" });
+  const button = page.getByRole("button", { name: "Join this ride" });
   await expect(button).toBeEnabled();
   await context.setOffline(true);
   await button.click();

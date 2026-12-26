@@ -34,7 +34,7 @@ test("TEST-29: a student asks to join, the organiser sees who it is and accepts,
   await expect(rohan.getByRole("listitem").filter({ hasText: "Request to join" })).toHaveCount(3);
   // Nobody has to ask in an open group.
   await openResults(rohan);
-  await expect(rohan.getByRole("heading", { name: "3 groups going your way" })).toBeVisible();
+  await expect(rohan.getByRole("heading", { name: "3 rides going your way" })).toBeVisible();
   await expect(rohan.getByText("Request to join")).toHaveCount(0);
   await openResults(rohan, toStation);
   await openGroup(rohan, "5:45 pm");
@@ -48,7 +48,7 @@ test("TEST-29: a student asks to join, the organiser sees who it is and accepts,
   await expect(main(rohan).getByText("Arjun")).toHaveCount(0);
 
   await karthik.goto(NOTIFICATIONS_PATH);
-  await expect(karthik.getByRole("listitem").first()).toContainText("Rohan Mehta wants to join your cab");
+  await expect(karthik.getByRole("listitem").first()).toContainText("Rohan Mehta asked to join your ride");
   await karthik.getByRole("listitem").first().getByRole("link").click();
   const request = karthik.getByRole("listitem").filter({ hasText: "Rohan Mehta" });
   await expect(request).toContainText(person("Rohan").email);
@@ -59,7 +59,7 @@ test("TEST-29: a student asks to join, the organiser sees who it is and accepts,
   await request.getByRole("button", { name: "Accept Rohan Mehta" }).click();
   await expect(karthik.getByRole("img", { name: "2 of 4 seats taken" })).toBeVisible();
   // It is his own group, so nobody has to tell him that he is in.
-  await expect(karthik.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+  await expect(karthik.getByRole("heading", { name: "Others can join your ride" })).toBeVisible();
 
   // Rohan’s open page changes by itself, and so does the bell.
   await rohan.clock.runFor(10_000);
@@ -95,7 +95,7 @@ test("TEST-41: whoever is accepted in one of three groups stops waiting for the 
   await rohan.reload();
   await expect(rohan.getByRole("listitem").filter({ hasText: "Waiting for a reply until" })).toHaveCount(0);
   await bell(rohan).click();
-  await expect(rohan.getByRole("listitem").first()).toContainText("we cancelled your requests to Divya Shetty and Farhan Ali");
+  await expect(rohan.getByRole("listitem").first()).toContainText("You have a seat now, so your requests to Divya Shetty and Farhan Ali were cancelled.");
 });
 
 test("when the last seat is given away, others still wait, and can be accepted if a seat opens up", async ({ as }) => {
@@ -103,18 +103,18 @@ test("when the last seat is given away, others still wait, and can be accepted i
   const id = await createGroup(person("Meera").id, { ...tripAt(40 * day), joining: "approval", seats: 2, fare: 1_000 });
   await rohan.goto(groupPath(id));
   // If Meera says yes, the cab is full, so nobody should read that their number stays private for now.
-  await expect(rohan.getByText(/This is the last seat\. Once you’re accepted, everyone in the cab sees each other’s names and numbers\.$/)).toBeVisible();
+  await expect(rohan.getByText(/This is the last seat, so the others will see your name and phone number as soon as you’re accepted\.$/)).toBeVisible();
   for (const page of [rohan, priya]) await ask(page, groupPath(id));
 
   await meera.goto(groupPath(id));
   await meera.getByRole("button", { name: "Accept Rohan Mehta" }).click();
-  await expect(meera.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
+  await expect(meera.getByRole("heading", { name: "Your ride is full" })).toBeVisible();
   await expect(meera.getByText(noSeatForNow)).toBeVisible();
   await expect(meera.getByRole("button", { name: "Accept Priya Nair" })).toBeDisabled();
   await expect(meera.getByRole("button", { name: "Decline Priya Nair" })).toBeEnabled();
 
   await priya.reload();
-  await expect(priya.getByText(/^The cab is full right now\. If a seat opens up, Meera Iyer can still accept you\./)).toBeVisible();
+  await expect(priya.getByText(/^This ride is full right now\. If a seat opens up, Meera Iyer can still accept you\./)).toBeVisible();
   await expect(priya.getByRole("button", { name: "Cancel request" })).toBeVisible();
   // Rohan sees who else is in, but not who else has asked.
   await rohan.reload();
@@ -127,7 +127,7 @@ test("when the last seat is given away, others still wait, and can be accepted i
   await expect(priya.getByRole("listitem").first()).toContainText("About ₹500 each");
   await priya.goto(groupPath(id));
   await priya.getByRole("button", { name: "Cancel request" }).click();
-  await expect(priya.getByRole("heading", { name: "This cab is full" })).toBeVisible();
+  await expect(priya.getByRole("heading", { name: "This ride is full" })).toBeVisible();
   // Now there is nobody left to say yes to.
   await meera.reload();
   await expect(meera.getByText("Cancelled", { exact: true })).toBeVisible();
@@ -236,7 +236,7 @@ for (const [index, width] of [320, 360, 390, 412, 600, 768, 820, 1024, 1280].ent
       // Three more, on another device.
       for (const name of ["Ananya", "Divya", "Karthik"]) await answer(approveRequest, "Meera", id, name);
       await meera.clock.runFor(10_000);
-      await expect(meera.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
+      await expect(meera.getByRole("heading", { name: "Your ride is full" })).toBeVisible();
       await expectNothingMoved("when the cab is full");
       // This one cannot be pressed any more, but it still keeps its place.
       await press("Accept Farhan Ali");
@@ -264,7 +264,7 @@ test("in a cab for two, nothing moves either when the first yes fills it", async
     await expect(meera.getByRole("button", { name: "Decline Ananya Rao" })).toBeEnabled();
     const start = await placesOfButtons(meera);
     await meera.getByRole("button", { name: "Accept Rohan Mehta" }).click();
-    await expect(meera.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
+    await expect(meera.getByRole("heading", { name: "Your ride is full" })).toBeVisible();
     const others = Object.entries(start).filter(([name]) => !name.endsWith("Rohan Mehta"));
     expect(await placesOfButtons(meera), `at ${width} pixels`).toEqual(Object.fromEntries(others));
   }
@@ -318,7 +318,7 @@ test("someone who cancels a moment too late reads why, and that they are in", as
   await rohan.getByRole("button", { name: "Cancel request" }).click();
   for (const update of ["the first", "a later one"]) {
     await expect(rohan.getByRole("heading", { name: "You’re in!" }), update).toBeVisible();
-    await expect(rohan.getByText("Too late to cancel. The organiser has already accepted you."), update).toBeVisible();
+    await expect(rohan.getByText("Too late to cancel. Your request has already been accepted."), update).toBeVisible();
     await rohan.clock.runFor(10_000);
   }
 });
@@ -389,7 +389,7 @@ for (const { what, fail } of [
     let answer = () => {};
     const isTime = new Promise<void>((resolve) => (answer = resolve));
     await rohan.route("**/join", (route) => isTime.then(() => fail(route)), { times: 1 });
-    await rohan.getByRole("button", { name: "Join this group" }).click();
+    await rohan.getByRole("button", { name: "Join this ride" }).click();
     await expect(rohan.getByRole("button", { name: "Joining…" })).toBeVisible();
 
     await joinGroup(person("Priya").id, "demo-airport-evening");
@@ -402,8 +402,8 @@ for (const { what, fail } of [
       await rohan.clock.runFor(30_000);
       await rohan.waitForTimeout(300);
     }
-    await rohan.getByRole("button", { name: "Join this group" }).click();
-    await expect(rohan.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
+    await rohan.getByRole("button", { name: "Join this ride" }).click();
+    await expect(rohan.getByRole("heading", { name: "Your ride is full" })).toBeVisible();
     await expect(message).toHaveCount(0);
   });
 }
@@ -415,7 +415,7 @@ test("nobody reads that something went wrong when only the answer got lost, and 
   let lose = () => {};
   const isTime = new Promise<void>((resolve) => (lose = resolve));
   await rohan.route("**/join", (route) => route.fetch().then(() => isTime).then(() => route.abort()));
-  await rohan.getByRole("button", { name: "Join this group" }).click();
+  await rohan.getByRole("button", { name: "Join this ride" }).click();
   await expect.poll(() => db.$count(memberships, eq(memberships.userId, person("Rohan").id))).toBe(1);
   await rohan.clock.runFor(10_000);
   await expect(rohan.getByRole("heading", { name: "You’re in!" })).toBeVisible();
@@ -438,7 +438,7 @@ test("a message about the connection is gone once the page is up to date again",
   await rohan.context().setOffline(false);
   await expect(async () => {
     await rohan.clock.runFor(10_000);
-    await expect(rohan.getByRole("heading", { name: "Not this time" })).toBeVisible({ timeout: 500 });
+    await expect(rohan.getByRole("heading", { name: "Your request was declined" })).toBeVisible({ timeout: 500 });
   }).toPass();
   await expect(rohan.getByText(noConnection)).toHaveCount(0);
 });
@@ -448,6 +448,8 @@ test("with the keyboard, the next step is one Tab away", async ({ as }) => {
   const id = await createGroup(person("Meera").id, { ...tripAt(40 * day), joining: "approval", seats: 4 });
   await askToJoin(person("Ananya").id, id);
   await rohan.goto(groupPath(id));
+  // Unlike a click, a key does not wait until the page has finished loading.
+  await expect(rohan.getByRole("button", { name: "Request to join" })).toBeEnabled();
   await rohan.getByRole("button", { name: "Request to join" }).press("Enter");
   await expect(rohan.getByRole("button", { name: "Cancel request" })).toBeVisible();
   await rohan.keyboard.press("Tab");
@@ -455,6 +457,7 @@ test("with the keyboard, the next step is one Tab away", async ({ as }) => {
 
   await meera.goto(groupPath(id));
   await meera.route("**/approve", (route) => route.abort(), { times: 1 });
+  await expect(meera.getByRole("button", { name: "Accept Ananya Rao" })).toBeEnabled();
   await meera.getByRole("button", { name: "Accept Ananya Rao" }).press("Enter");
   await expect(meera.getByText(shortNoConnection)).toBeVisible();
   // To try again, it only takes another Enter.
@@ -477,6 +480,7 @@ test("a request that nobody answered in time says so on both sides, and leads to
   await expect(rohan.getByRole("link", { name: "Search for this trip" })).toBeVisible();
   await rohan.goto(TRIPS_PATH);
   await expect(rohan.getByRole("listitem").first()).toContainText("Request expired");
+  await expect(rohan.getByRole("listitem").first()).not.toContainText(/Request (sent|to join)/);
   await expect(rohan.getByText(/While you wait|Leaving soon/)).toHaveCount(0);
 
   await meera.goto(groupPath(id));
@@ -503,7 +507,7 @@ test("someone who takes back a request can ask again, and someone who was declin
   for (const address of [early, middle]) await ask(rohan, address);
   // The results tell apart who has been asked already.
   await openResults(rohan, toStation);
-  const asked = rohan.getByRole("listitem").filter({ hasText: "Requested" });
+  const asked = rohan.getByRole("listitem").filter({ hasText: "Request sent" });
   await expect(asked).toHaveCount(2);
   await expect(rohan.getByRole("listitem").filter({ hasText: "Request to join" })).toContainText("Farhan Ali");
 
@@ -513,12 +517,12 @@ test("someone who takes back a request can ask again, and someone who was declin
   await expect(karthik.getByText(person("Rohan").email)).toHaveCount(0);
 
   await rohan.goto(early);
-  await expect(rohan.getByRole("heading", { name: "Not this time" })).toBeVisible();
+  await expect(rohan.getByRole("heading", { name: "Your request was declined" })).toBeVisible();
   // Nothing sounds as if he could still get in.
   await expect(rohan.getByText("About ₹700", { exact: true })).toBeVisible();
-  await expect(rohan.getByText(/with you|Join to see/)).toHaveCount(0);
+  await expect(rohan.getByText(/including you|see their names/)).toHaveCount(0);
   await expect(rohan.getByRole("button", { name: "Request to join" })).toHaveCount(0);
-  await expect(rohan.getByRole("heading", { name: "Other groups for this trip" })).toBeInViewport();
+  await expect(rohan.getByRole("heading", { name: "Other rides for this trip" })).toBeInViewport();
   await expect(asked).toContainText("Divya Shetty");
   // The search does not offer that group any more either.
   await openResults(rohan, toStation);
@@ -531,19 +535,19 @@ test("TEST-46: starting a group while requests wait asks first, and then ends th
   await rohan.goto(withTrip(NEW_GROUP_PATH, tripTomorrow(toStation)));
   await rohan.getByText("People I accept").click();
   // Pressing Enter twice does not agree to something that nobody could read yet.
-  await rohan.getByLabel(/^Cab fare/).focus();
+  await rohan.getByLabel(/^Total fare/).focus();
   for (let press = 0; press < 2; press++) {
     await rohan.keyboard.press("Enter");
     await rohan.waitForTimeout(300);
   }
-  const question = rohan.getByText("You’re still waiting to hear from 2 groups for this trip. If you start your own, we’ll cancel those requests.");
+  const question = rohan.getByText("If you create your own ride, your 2 waiting requests for this trip will be cancelled.");
   await expect(question).toBeVisible();
   expect(await db.$count(requests, and(eq(requests.userId, person("Rohan").id), eq(requests.status, "waiting")))).toBe(2);
   await rohan.waitForTimeout(500);
-  await rohan.getByRole("button", { name: "Start my group anyway" }).click();
-  await expect(rohan.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+  await rohan.getByRole("button", { name: "Create my ride anyway" }).click();
+  await expect(rohan.getByRole("heading", { name: "Others can join your ride" })).toBeVisible();
   // The organiser sees how others get in, before the first one asks.
-  await expect(rohan.getByText("Share it with others going the same way.")).toBeVisible();
+  await expect(rohan.getByText("Share it with people going the same way.")).toBeVisible();
   await expect(rohan.getByText("No requests yet. We’ll let you know when someone wants to join.")).toBeVisible();
 
   await rohan.goto(TRIPS_PATH);

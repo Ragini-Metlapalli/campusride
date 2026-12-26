@@ -59,6 +59,12 @@ export const ChatIcon = () => (
   </Icon>
 );
 
+export const ArrowIcon = () => (
+  <Icon>
+    <path d="m9 5 7 7-7 7" />
+  </Icon>
+);
+
 export const ShareIcon = () => (
   <Icon>
     <circle cx="18" cy="5" r="2.500" />

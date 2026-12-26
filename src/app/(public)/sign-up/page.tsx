@@ -12,7 +12,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
   return (
     <AccountPage
       title="Create your account"
-      intro="This is a demo, so accounts are cleared now and then."
+      intro="This is a demo, so accounts are deleted from time to time."
       question="Already have an account?"
       otherPage={{ path: next ? withNext(SIGN_IN_PATH, nextPath) : SIGN_IN_PATH, label: "Sign in" }}
     >

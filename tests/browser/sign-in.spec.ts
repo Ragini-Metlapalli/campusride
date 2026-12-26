@@ -98,6 +98,9 @@ test("signing out in one tab closes the pages in all others, and Back shows noth
   const [profileTab, unknownPage] = [await context.newPage(), await context.newPage()];
   await profileTab.goto("/profile");
   await unknownPage.goto("/not-a-page");
+  // A tab only hears about it once its code runs. React then leaves its marks on the buttons.
+  const isReady = () => Object.keys(document.querySelector("header button")!).some((key) => key.startsWith("__react"));
+  for (const tab of [profileTab, unknownPage]) await tab.waitForFunction(isReady);
 
   await signOut(page);
   for (const tab of [page, profileTab, unknownPage]) {

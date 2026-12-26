@@ -2,12 +2,15 @@
 
 import { useId, useState } from "react";
 import type { Point } from "@/rules/places";
-import { campusNote } from "@/rules/trips";
+import { campusNote, type Trip } from "@/rules/trips";
 import { settings } from "@/settings";
 import { InfoTip } from "./info-tip";
 import { PinMap } from "./pin-map";
 
 const { campus } = settings;
+
+/** How the campus end is called for someone who sets the exact spot of their own ride. */
+export const spotLabel = (direction: Trip["direction"]) => (direction === "from_campus" ? "Where do you meet?" : "Where does the ride end?");
 
 /**
  * The campus end of a trip, which is always the campus. An organiser can still choose the exact spot,
@@ -27,8 +30,8 @@ export function CampusEnd({ label, value, onChange }: { label: string; value: Po
         <span className="font-semibold">{campus.name}</span>
         <InfoTip label="About the spot on campus">
           {onChange
-            ? `You can move the spot up to ${campus.areaKm} km away from the campus, say to your hostel.`
-            : `Some groups start or stop at a gate or a hostel, up to ${campus.areaKm} km away. Each result tells you how far.`}
+            ? `You can move the pin up to ${campus.areaKm} km from campus, for example to your hostel.`
+            : `Some rides start or end at a gate or a hostel, up to ${campus.areaKm} km away. Each result shows how far.`}
         </InfoTip>
         {note && <span className="text-sm text-muted">{note}</span>}
         {onChange && (
@@ -45,7 +48,7 @@ export function CampusEnd({ label, value, onChange }: { label: string; value: Po
       </div>
       {isOpen && onChange && (
         <div id={`${id}-map`} className="grid gap-2">
-          <p className="text-sm text-muted">Is a gate or your hostel easier? Drag the pin there, inside the circle.</p>
+          <p className="text-sm text-muted">To use a gate or your hostel instead, drag the pin there, inside the circle.</p>
           <PinMap pin={value} onMove={onChange} within={{ center: campus, radiusKm: campus.areaKm }} label={campus.name} />
         </div>
       )}

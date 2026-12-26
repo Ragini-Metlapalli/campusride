@@ -16,7 +16,7 @@ export default async function NotificationsPage() {
     return (
       <>
         <KeepFresh />
-        <PageMessage title="Nothing new yet">When someone joins your cab or replies to your request, you’ll see it here.</PageMessage>
+        <PageMessage title="No notifications yet">When someone joins your ride or replies to your request, you’ll see it here.</PageMessage>
       </>
     );
   }

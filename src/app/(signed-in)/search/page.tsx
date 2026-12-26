@@ -33,7 +33,7 @@ function readSearch(params: Awaited<PageProps<"/search">["searchParams"]>, now: 
 // The title of the results says where to, so that a screen reader announces them, and a history shows them apart.
 export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
   const { wanted } = readSearch(await searchParams, new Date());
-  return { title: wanted ? `Groups to ${endsOf(wanted).to}` : "Find a ride" };
+  return { title: wanted ? `Rides to ${endsOf(wanted).to}` : "Find a ride" };
 }
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
@@ -47,7 +47,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     return (
       <div className="mx-auto max-w-xl py-8 sm:py-12">
         <h1 className="text-3xl font-bold tracking-tight">Where are you going?</h1>
-        <p className="mt-2 mb-6 text-muted">Find students heading the same way, and share the cab.</p>
+        <p className="mt-2 mb-6 text-muted">Find students heading the same way, and share the ride.</p>
         <FormCard>
           <TripSearch
             key={user.id + JSON.stringify(params)}
@@ -65,6 +65,17 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const { from, to } = endsOf(wanted);
   const isInTime = now < closingTime(wanted.departsAt);
 
+  const startOwn = isInTime && (
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-field p-5">
+      <p>
+        <span className="block font-semibold">{close.length + other.length === 0 ? "Need another time?" : "None of these work for you?"}</span>
+        <span className="text-muted">Create your own, and others can join you.</span>
+      </p>
+      <Link href={withTrip(NEW_GROUP_PATH, draftOf(wanted))} className={buttonStyles.quiet}>
+        Create a ride
+      </Link>
+    </div>
+  );
   return (
     <div className="mx-auto max-w-3xl py-6 sm:py-10">
       <KeepFresh />
@@ -88,44 +99,37 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <YourGroups groups={yours} now={now} />
       </div>
 
-      {/* Someone who already has a ride cannot start or join another one, so nothing of that is offered. */}
+      {/* Someone who already has a ride can switch to another group, or to one of their own (REQ-9). */}
       {close.length + other.length === 0 && yours.length > 0 ? (
-        <p className="mt-8 text-muted">No other groups are going your way right now.</p>
+        <>
+          <p className="mt-8 text-muted">No other rides are going your way right now.</p>
+          {startOwn}
+        </>
       ) : close.length + other.length === 0 ? (
         <NoGroups wanted={wanted} now={now} />
       ) : (
         <>
           <h1 className="mt-8 text-2xl font-bold tracking-tight">
-            {close.length + other.length === 1 ? "1 group" : `${close.length + other.length} groups`} going your way
+            {close.length + other.length === 1 ? "1 ride" : `${close.length + other.length} rides`} going your way
           </h1>
           <Results title="Close to your time" groups={close} wanted={wanted} now={now}>
             Nothing close to your time yet. These leave more than {settings.search.closeMatchHours} hours earlier or later.
           </Results>
           <Results title="Other times" groups={other} wanted={wanted} now={now} />
-          {yours.length === 0 && isInTime && (
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-field p-5">
-              <p>
-                <span className="block font-semibold">None of these work for you?</span>
-                <span className="text-muted">Start your own, and let others join you.</span>
-              </p>
-              <Link href={withTrip(NEW_GROUP_PATH, draftOf(wanted))} className={buttonStyles.quiet}>
-                Start a group
-              </Link>
-            </div>
-          )}
+          {startOwn}
         </>
       )}
     </div>
   );
 }
 
-/** What someone can do when nothing fits: start a group, as long as others could still join it. */
+/** What someone can do when nothing fits: create a ride, as long as others could still join it. */
 function NoGroups({ wanted, now }: { wanted: Trip; now: Date }) {
   const trip = draftOf(wanted);
   if (now >= closingTime(wanted.departsAt)) {
     return (
       <PageMessage
-        title="No open groups for this trip"
+        title="No open rides for this trip"
         action={
           <Link href={editPath(trip)} className={buttonStyles.primary}>
             Choose a later time
@@ -140,14 +144,14 @@ function NoGroups({ wanted, now }: { wanted: Trip; now: Date }) {
   }
   return (
     <PageMessage
-      title="No open groups for this trip yet"
+      title="No open rides for this trip yet"
       action={
         <Link href={withTrip(NEW_GROUP_PATH, trip)} className={buttonStyles.primary}>
-          Start a group
+          Create a ride
         </Link>
       }
     >
-      Start one, and students going your way can join you.
+      Create one, and students going your way can join you.
     </PageMessage>
   );
 }

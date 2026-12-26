@@ -8,12 +8,12 @@ const steps = [
     text: "Add your destination, date, and time.",
   },
   {
-    title: "Find your group",
+    title: "Find a ride",
     text: "See who’s heading the same way around the same time.",
   },
   {
     title: "Ride together",
-    text: "Join a group you like, or start your own.",
+    text: "Join a ride you like, or create your own.",
   },
 ];
 
@@ -26,7 +26,7 @@ export default function LandingPage() {
         </h1>
         <p className="mt-6 max-w-xl text-lg text-muted">
           Airport, station, or back to campus. Team up with IIIT Bangalore students on the same route, and share
-          the cab.
+          the ride.
         </p>
         <div className="mt-8 flex gap-3">
           <Link href={SIGN_UP_PATH} className={buttonStyles.primary}>

@@ -6,16 +6,14 @@ export function Seats({
   members,
   seats,
   isOpen = true,
-  whenFull = "Full",
 }: {
   members: number;
   seats: number;
   /** Whether others can still join. Otherwise, it does not matter how many seats are left. */
   isOpen?: boolean;
-  whenFull?: string;
 }) {
   let text = seatsText(seats - members);
-  if (members >= seats) text = whenFull;
+  if (members >= seats) text = "Full";
   else if (!isOpen) text = `${members} of ${seats} seats taken`;
 
   return (

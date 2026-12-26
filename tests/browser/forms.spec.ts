@@ -10,6 +10,7 @@ import { dateIn, resetGroups, tripTomorrow } from "../steps/groups";
 import { lookAtNotifications } from "../steps/notifications";
 import { person } from "../steps/people";
 import { choosePlace, clickMap, placeField } from "../steps/places";
+import { pressAsSoonAs } from "../steps/taps";
 import { signIn, signOut } from "../steps/sign-in";
 
 /*
@@ -27,7 +28,7 @@ test("a look at the notifications does not empty a form that is half filled in",
   const [threeSeats, decides, fare] = [
     priya.getByRole("radio", { name: "3" }),
     priya.getByRole("radio", { name: /^People I accept/ }),
-    priya.getByLabel(/^Cab fare/),
+    priya.getByLabel(/^Total fare/),
   ];
   // The circles themselves are hidden, so people press their labels.
   await priya.locator("label").filter({ has: threeSeats }).click();
@@ -50,7 +51,7 @@ test("a look at the notifications does not empty a form that is half filled in",
   await expect(priya.getByLabel("Time")).toHaveValue("23:45");
   await expect(placeField(priya)).toHaveValue("Kempegowda International Airport");
   // Once it has been used, the next search starts afresh.
-  await priya.getByRole("button", { name: "Find groups" }).click();
+  await priya.getByRole("button", { name: "Find rides" }).click();
   await expect(priya.getByRole("heading", { name: /going your way$/ })).toBeVisible();
   await link("Find a ride").click();
   await expect(priya.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
@@ -74,7 +75,7 @@ test("after a look at the notifications, a time that has been corrected has no c
 test("a pin that was set by hand stays while someone gives it a name, also after a look at the notifications", async ({ as }) => {
   const priya = await as("Priya");
   await priya.goto(SEARCH_PATH);
-  await expect(priya.getByRole("button", { name: "Find groups" })).toBeEnabled();
+  await expect(priya.getByRole("button", { name: "Find rides" })).toBeEnabled();
   await placeField(priya).click();
   await priya.getByRole("option", { name: /Set the pin/ }).click();
   await clickMap(priya, "Your place", 40, 20);
@@ -89,7 +90,7 @@ test("a pin that was set by hand stays while someone gives it a name, also after
   await placeField(priya).pressSequentially(" gate");
   await priya.getByLabel("Date").fill(dateIn(1));
   await priya.getByLabel("Time").fill("23:45");
-  await priya.getByRole("button", { name: "Find groups" }).click();
+  await priya.getByRole("button", { name: "Find rides" }).click();
   await expect(priya.getByText("IIIT Bangalore → My gate")).toBeVisible();
 
   // Whoever corrects the name after the search has to set the pin again, but does not have to look for the spot.
@@ -100,7 +101,7 @@ test("a pin that was set by hand stays while someone gives it a name, also after
   await placeField(priya).pressSequentially(" two");
   await priya.getByRole("option", { name: /Set the pin/ }).click();
   await clickMap(priya, "My gate two", 0, 0);
-  await priya.getByRole("button", { name: "Find groups" }).click();
+  await priya.getByRole("button", { name: "Find rides" }).click();
   await expect(priya.getByText("IIIT Bangalore → My gate two")).toBeVisible();
   expect(distanceKm(spot(), before)).toBeLessThan(0.5);
 });
@@ -124,7 +125,7 @@ test("the beginning of a place is still there after a look at the notifications"
 test("whoever signs in after someone else does not see what they were planning", async ({ as }) => {
   const page = await as();
   const remembered = () => page.evaluate(() => sessionStorage.length);
-  const [time, fare, newGroup] = [page.getByLabel("Time"), page.getByLabel(/^Cab fare/), withTrip(NEW_GROUP_PATH, tripTomorrow())];
+  const [time, fare, newGroup] = [page.getByLabel("Time"), page.getByLabel(/^Total fare/), withTrip(NEW_GROUP_PATH, tripTomorrow())];
   await page.goto("/sign-in");
   await signIn(page, person("Rohan"));
   await time.fill("23:45");
@@ -137,10 +138,10 @@ test("whoever signs in after someone else does not see what they were planning",
   await page.context().clearCookies();
   await page.goto("/sign-in");
   await signIn(page, person("Priya"));
-  await expect(page.getByRole("button", { name: "Find groups" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Find rides" })).toBeEnabled();
   await expect(time).toHaveValue("");
   await page.goto(newGroup);
-  await expect(page.getByRole("button", { name: "Start group" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Create ride" })).toBeEnabled();
   await expect(fare).toHaveValue("");
 });
 
@@ -163,7 +164,7 @@ test("signing out counts for all tabs, so the next person finds nothing in them"
   await expect(second.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
   // Not even with Back, although a browser likes to fill in again what was there before.
   await first.goBack();
-  await expect(first.getByRole("button", { name: "Find groups" })).toBeEnabled();
+  await expect(first.getByRole("button", { name: "Find rides" })).toBeEnabled();
   await expect(first.getByLabel("Time")).toHaveValue("");
 });
 
@@ -171,7 +172,7 @@ test("with the keyboard, trying again after a failure only takes another Enter",
   const priya = await as("Priya");
   await priya.goto(withTrip(NEW_GROUP_PATH, tripTomorrow()));
   await priya.route("**/api/**", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  for (const [name, message] of [["Start group", noConnection], ["Sign out", "We couldn’t sign you out."]] as const) {
+  for (const [name, message] of [["Create ride", noConnection], ["Sign out", "We couldn’t sign you out."]] as const) {
     const button = priya.getByRole("button", { name });
     await expect(button).toBeEnabled();
     await button.press("Enter");
@@ -185,6 +186,7 @@ test("with the keyboard, trying again after a failure only takes another Enter",
   await nobody.getByLabel("Email").fill(person("Priya").email);
   await nobody.getByLabel("Password").fill("not-the-right-password");
   const signInButton = nobody.getByRole("button", { name: "Sign in" });
+  await expect(signInButton).toBeEnabled();
   await signInButton.press("Enter");
   await expect(nobody.getByRole("alert").filter({ hasText: /\w/ }).first()).toBeVisible();
   await expect(signInButton).toBeFocused();
@@ -197,7 +199,7 @@ test("while an answer is on its way, nothing is sent a second time", async ({ as
   await nobody.getByLabel("Email").fill(person("Priya").email);
   await nobody.getByLabel("Password").fill("not-the-right-password");
   for (const [page, address, name, field] of [
-    [priya, "/api/groups", /^Start/, /^Cab fare/],
+    [priya, "/api/groups", /^Creat/, /^Total fare/],
     [nobody, "/api/auth/sign-in/email", /^Sign/, "Password"],
     [priya, "/api/auth/sign-out", "Sign out", undefined],
   ] as const) {
@@ -216,14 +218,14 @@ test("while an answer is on its way, nothing is sent a second time", async ({ as
 });
 
 test.describe("the form for a new group", () => {
-  const start = (page: Page) => page.getByRole("button", { name: "Start group" });
-  const fare = (page: Page) => page.getByLabel(/^Cab fare/);
+  const start = (page: Page) => page.getByRole("button", { name: "Create ride" });
+  const fare = (page: Page) => page.getByLabel(/^Total fare/);
 
   test("explains both ways to join, each with its own words", async ({ as }) => {
     const priya = await as("Priya");
     await priya.goto(withTrip(NEW_GROUP_PATH, tripTomorrow()));
     await expect(priya.getByRole("radio", { name: "Anyone They get a seat right away." })).toBeChecked();
-    await expect(priya.getByRole("radio", { name: "People I accept You get each request, and decide." })).not.toBeChecked();
+    await expect(priya.getByRole("radio", { name: "People I accept You accept or decline each request." })).not.toBeChecked();
   });
 
   test("does not lose the choice of who decides, when it was made before the page had finished loading", async ({ as }) => {
@@ -256,17 +258,17 @@ test.describe("the form for a new group", () => {
     const rohan = await as("Rohan");
     await rohan.goto(withTrip(NEW_GROUP_PATH, tripTomorrow({ place: toStation, departure: { date: dateIn(2), time: "18:00" } })));
     await start(rohan).click();
-    const agree = rohan.getByRole("button", { name: "Start my group anyway" });
+    const agree = rohan.getByRole("button", { name: "Create my ride anyway" });
     await expect(agree).toBeVisible();
     let letGo = () => {};
     const isTime = new Promise<void>((resolve) => (letGo = resolve));
     await rohan.route("**/api/groups", (route) => isTime.then(() => route.continue()));
     await rohan.waitForTimeout(500);
     await agree.click();
-    await expect(rohan.getByRole("button", { name: "Starting your group…" })).toBeDisabled();
+    await expect(rohan.getByRole("button", { name: "Creating…" })).toBeDisabled();
     await expect(agree).toHaveCount(0);
     letGo();
-    await expect(rohan.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+    await expect(rohan.getByRole("heading", { name: "Others can join your ride" })).toBeVisible();
   });
 
   test("keeps the choices when only the trip is changed, and forgets them once the group has been started", async ({ as }) => {
@@ -280,8 +282,8 @@ test.describe("the form for a new group", () => {
     // Another time, on the way that the form offers.
     await priya.getByRole("link", { name: "Change the trip" }).click();
     await priya.getByLabel("Date").fill(dateIn(40));
-    await priya.getByRole("button", { name: "Find groups" }).click();
-    await priya.getByRole("link", { name: "Start a group" }).click();
+    await priya.getByRole("button", { name: "Find rides" }).click();
+    await priya.getByRole("link", { name: "Create a ride" }).click();
     await expect(start(priya)).toBeEnabled();
     await expect(fare(priya)).toHaveValue("1,200");
     for (const choice of [sixSeats, decides]) await expect(choice).toBeChecked();
@@ -293,7 +295,7 @@ test.describe("the form for a new group", () => {
     await expect(fare(priya)).toHaveValue("");
 
     await start(priya).click();
-    await expect(priya.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+    await expect(priya.getByRole("heading", { name: "Others can join your ride" })).toBeVisible();
     await priya.goto(withTrip(NEW_GROUP_PATH, tripTomorrow({ departure: { date: dateIn(40), time: "05:30" } })));
     await expect(start(priya)).toBeEnabled();
     await expect(sixSeats).not.toBeChecked();
@@ -307,17 +309,10 @@ test.describe("the form for a new group", () => {
     await rohan.goto(withTrip(NEW_GROUP_PATH, tripTomorrow({ place: toStation, departure: { date: dateIn(2), time: "18:00" } })));
     await expect(start(rohan)).toBeEnabled();
     // The second tap of someone impatient comes at the very moment when the new button appears.
-    await rohan.evaluate(() => {
-      window.scrollTo(0, document.body.scrollHeight);
-      new MutationObserver((_, observer) => {
-        const agree = [...document.querySelectorAll("button")].find((button) => button.textContent === "Start my group anyway");
-        if (!agree) return;
-        observer.disconnect();
-        agree.click();
-      }).observe(document.body, { childList: true, subtree: true });
-    });
+    await rohan.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await pressAsSoonAs(rohan, "Create my ride anyway");
     await start(rohan).click();
-    const [question, agree] = [rohan.getByText(/^You’re still waiting to hear from 1 group/), rohan.getByRole("button", { name: "Start my group anyway" })];
+    const [question, agree] = [rohan.getByText(/^If you create your own ride, your waiting request for this trip/), rohan.getByRole("button", { name: "Create my ride anyway" })];
     await expect(question).toBeInViewport({ ratio: 1 });
     await expect(agree).toBeInViewport({ ratio: 1 });
     const [button, navigation] = [(await agree.boundingBox())!, (await rohan.getByRole("navigation").boundingBox())!];
@@ -326,6 +321,6 @@ test.describe("the form for a new group", () => {
     await rohan.waitForTimeout(500);
     await expect(question).toBeVisible();
     await agree.click();
-    await expect(rohan.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+    await expect(rohan.getByRole("heading", { name: "Others can join your ride" })).toBeVisible();
   });
 });

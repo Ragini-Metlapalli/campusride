@@ -110,7 +110,7 @@ test("what was entered before the page had finished loading is not lost", async 
   await placeField(page).click();
   await placeField(page).pressSequentially("airport");
   await expect(page.getByRole("listbox")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Find groups" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Find rides" })).toBeDisabled();
 
   release();
   await expect(page.getByRole("option", { name: airport })).toBeVisible();
@@ -139,7 +139,7 @@ test("a place that was typed over another one before the page had finished loadi
   await placeField(page).fill("yesvantpur");
   await page.getByLabel("Time").fill("07:30");
   release();
-  await expect(page.getByRole("button", { name: "Find groups" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Find rides" })).toBeEnabled();
   await expect(placeField(page)).toHaveValue("yesvantpur");
   await expect(page.getByLabel("Time")).toHaveValue("07:30");
   await placeField(page).click();
@@ -152,13 +152,13 @@ test("the same goes for a new group, which nobody could correct afterwards", asy
   const release = await holdCode(page);
   await page.goto(withTrip(NEW_GROUP_PATH, tripTomorrow()), { waitUntil: "commit" });
   await page.getByText("3", { exact: true }).click();
-  await page.getByLabel("Cab fare").fill("1500");
+  await page.getByLabel("Total fare").fill("1500");
   // Until then, the button waits, because pressing it would reload the page.
-  await expect(page.getByRole("button", { name: "Start group" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Create ride" })).toBeDisabled();
   release();
 
   const sent = page.waitForRequest("**/api/groups");
-  await page.getByRole("button", { name: "Start group" }).click();
+  await page.getByRole("button", { name: "Create ride" }).click();
   expect((await sent).postDataJSON()).toMatchObject({ seats: 3, fare: 1500 });
 });
 
@@ -189,10 +189,10 @@ test("TEST-13: a new group is saved where the pin was dropped, and still is afte
 
   await page.unrouteAll();
   await showEmptyMap(page);
-  await page.getByRole("button", { name: "Find groups" }).click();
-  await page.getByRole("link", { name: "Start a group" }).click();
-  await page.getByRole("button", { name: "Start group" }).click();
-  await expect(page.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+  await page.getByRole("button", { name: "Find rides" }).click();
+  await page.getByRole("link", { name: "Create a ride" }).click();
+  await page.getByRole("button", { name: "Create ride" }).click();
+  await expect(page.getByRole("heading", { name: "Others can join your ride" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group", { name: `Map with the pickup point at ${mysuru.name}` }).getByRole("img", { name: "Pin" })).toBeVisible();
 
@@ -489,7 +489,7 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("listbox")).toBeVisible();
     // The hint keeps its room below the list, and a screen reader still knows it.
     await expect(page.getByText("A spot that’s easy to find, not your home address.")).toBeVisible();
-    await page.getByRole("button", { name: "Find groups" }).tap();
+    await page.getByRole("button", { name: "Find rides" }).tap();
     await expect(page.getByText("Choose a place from the list, or set the pin on the map.")).toBeVisible();
   });
 

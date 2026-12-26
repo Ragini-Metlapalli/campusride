@@ -4,7 +4,7 @@ import { buttonStyles } from "@/components/button-styles";
 import { GroupCard } from "@/components/group-card";
 import { KeepFresh } from "@/components/keep-fresh";
 import { PageMessage } from "@/components/page-message";
-import { groupState } from "@/rules/groups";
+import { bookingLabels, groupState } from "@/rules/groups";
 import { SEARCH_PATH } from "@/rules/paths";
 import { formatDate, formatDay, formatMoment, inSentence, nightOf } from "@/rules/time";
 import { requireUser } from "@/server/current-user";
@@ -15,11 +15,13 @@ export const metadata: Metadata = { title: "My trips" };
 export default async function TripsPage() {
   const user = await requireUser();
   const now = new Date();
-  const [{ upcoming: groups, past }, asked] = await Promise.all([findTrips(user.id, now), findAskedGroups(user.id, now)]);
-  // "endsAt" is when a request ends. It is only there for groups that the student has asked.
+  const [{ upcoming: groups, ended, past }, asked] = await Promise.all([findTrips(user.id, now), findAskedGroups(user.id, now)]);
+  // "endsAt" is when a request ends. It is only there for groups that the student has asked. "how" is how they
+  // have lost a ride.
   const upcoming = [
-    ...groups.map((group) => ({ group, endsAt: undefined })),
-    ...asked.map(({ endsAt, ...group }) => ({ group, endsAt })),
+    ...groups.map((group) => ({ group, endsAt: undefined, how: undefined })),
+    ...asked.map(({ endsAt, ...group }) => ({ group, endsAt, how: undefined })),
+    ...ended.map(({ how, ...group }) => ({ group, endsAt: undefined, how })),
   ].sort((a, b) => a.group.departsAt.getTime() - b.group.departsAt.getTime());
   const isWaiting = asked.some(({ state }) => state === "waiting");
 
@@ -28,7 +30,7 @@ export default async function TripsPage() {
       <>
         <KeepFresh />
         <PageMessage title="No trips yet" action={<FindRide />}>
-          Find a group going your way. It will show up here.
+          Find a ride going your way. It will show up here.
         </PageMessage>
       </>
     );
@@ -45,9 +47,22 @@ export default async function TripsPage() {
         </div>
       )}
       <ul className="grid gap-3">
-        {upcoming.map(({ group, endsAt }) => {
-          const { hasClosed } = groupState(group, now);
-          let reason = hasClosed ? "Leaving soon" : undefined;
+        {upcoming.map(({ group, endsAt, how }) => {
+          const { hasClosed, isAccepting, isBooking } = groupState(group, now);
+          if (how) {
+            return (
+              <li key={group.id}>
+                <GroupCard
+                  group={group}
+                  day={<Day at={group.departsAt} now={now} />}
+                  memberId={user.id}
+                  ending={how === "removed" ? "Removed" : "Cancelled"}
+                />
+              </li>
+            );
+          }
+          let reason = isBooking ? bookingLabels[group.booking] : undefined;
+          if (hasClosed) reason = reason ? `${reason} · Leaving soon` : "Leaving soon";
           if (endsAt) reason = hasClosed ? "Request expired" : `Waiting for a reply until ${inSentence(formatMoment(endsAt, now))}`;
           return (
             <li key={group.id}>
@@ -57,7 +72,8 @@ export default async function TripsPage() {
                 reason={reason}
                 memberId={endsAt ? undefined : user.id}
                 isAsked={endsAt !== undefined}
-                isOpen={!hasClosed}
+                isExpired={endsAt !== undefined && hasClosed}
+                isOpen={isAccepting || group.members >= group.seats}
               />
             </li>
           );
@@ -65,8 +81,8 @@ export default async function TripsPage() {
       </ul>
       {isWaiting && (
         <p className="mt-3 text-sm text-muted">
-          While you wait, you can send requests to other groups too, or join one right away. Once you have a seat, we’ll cancel your
-          other requests for that trip.
+          While you wait, you can also send other requests, or join a ride right away. Once you have a seat, your other requests for
+          that trip will be cancelled.
         </p>
       )}
       {past.length > 0 && (
@@ -85,7 +101,7 @@ export default async function TripsPage() {
   );
 }
 
-/** People easily take a cab after midnight for the wrong night, so it says which one is meant. */
+/** People easily take a ride after midnight for the wrong night, so it says which one is meant. */
 function Day({ at, now }: { at: Date; now: Date }) {
   const night = nightOf(at);
   return (

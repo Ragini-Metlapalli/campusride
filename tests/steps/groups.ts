@@ -53,7 +53,9 @@ export async function openResults(page: Page, changes?: Partial<TripDraft>) {
 /** Opens a group from a list by its time, for example "12:30 am". */
 export async function openGroup(page: Page, time: string) {
   await page.getByRole("listitem").filter({ hasText: time }).getByRole("link").click();
-  await page.getByRole("heading", { level: 1, name: "Cab to" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Ride to" }).waitFor();
+  // Nobody reads a page in less than half a second, so its buttons do not react before.
+  await page.waitForTimeout(600);
 }
 
 /** Asks to join the group at this address. */
@@ -64,5 +66,15 @@ export async function ask(page: Page, address: string) {
 }
 
 export async function join(page: Page) {
-  await page.getByRole("button", { name: "Join this group" }).click();
+  await page.getByRole("button", { name: "Join this ride" }).click();
+}
+
+/** The line on the page of a ride that says how far the booking is. Its organiser reads the same in one more place. */
+export const bookingStatus = (page: Page, label: string) =>
+  page.getByRole("paragraph").filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) });
+
+/** Chooses how far the booking is, on the page for it. */
+export async function chooseBooking(page: Page, label: string) {
+  await page.getByRole("heading", { name: "Update booking status" }).waitFor();
+  await page.locator("label").filter({ hasText: new RegExp(`^\\s*${label}`) }).click();
 }

@@ -39,7 +39,7 @@ const newGroup = withTrip(NEW_GROUP_PATH, tripTomorrow());
 /** The search form, ready to be used. */
 async function openForm(page: Page) {
   await page.goto(SEARCH_PATH);
-  await expect(page.getByRole("button", { name: "Find groups" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Find rides" })).toBeEnabled();
 }
 
 test("the map of a group shows its pickup point, and not the other end of the trip", async ({ page }) => {
@@ -50,7 +50,7 @@ test("the map of a group shows its pickup point, and not the other end of the tr
 test("the form for a new group asks where to meet, or where the cab stops", async ({ page }) => {
   for (const [direction, label] of [
     ["from_campus", "Where do you meet?"],
-    ["to_campus", "Where does the cab stop?"],
+    ["to_campus", "Where does the ride end?"],
   ] as const) {
     await page.goto(withTrip(NEW_GROUP_PATH, tripTomorrow({ direction })));
     await expect(page.getByRole("group", { name: label })).toBeVisible();
@@ -64,30 +64,30 @@ test("the fields stand in the order of the trip", async ({ page }) => {
   expect(from!.y).toBeLessThan(to!.y);
 });
 
-test("a group that closed with free seats: its members are all set, and others are too late", async ({ page }) => {
+test("a group that closed with free seats: its members are told to go, and others are too late", async ({ page }) => {
   const trip = tripAt(50 * minute);
   const id = await createGroup(person("Meera").id, { ...trip, seats: 4 });
   await page.goto(groupPath(id));
   await expect(page.getByRole("heading", { name: "Too late to join" })).toBeVisible();
   await memberOf(id, "Priya", trip);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Leaving soon" })).toBeVisible();
 });
 
 test("a wrong clock on the device does not keep anyone from starting a group", async ({ page }) => {
   await page.clock.setFixedTime(new Date(Date.now() + 300 * day));
   await page.goto(newGroup);
-  await page.getByRole("button", { name: "Start group" }).click();
-  await expect(page.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+  await page.getByRole("button", { name: "Create ride" }).click();
+  await expect(page.getByRole("heading", { name: "Others can join your ride" })).toBeVisible();
 });
 
 test("an answer that does not come from the app gets a message, and the form keeps the input", async ({ page }) => {
   await page.route("**/api/groups", (route) => route.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad gateway</h1>" }));
   await page.goto(newGroup);
-  await page.getByLabel("Cab fare").fill("1500");
-  await page.getByRole("button", { name: "Start group" }).click();
+  await page.getByLabel("Total fare").fill("1500");
+  await page.getByRole("button", { name: "Create ride" }).click();
   await expect(page.getByText("Something went wrong on our side. Please try again in a minute.")).toBeVisible();
-  await expect(page.getByLabel("Cab fare")).toHaveValue("1500");
+  await expect(page.getByLabel("Total fare")).toHaveValue("1500");
 });
 
 test("a result says how far its place is from where the student is going", async ({ page }) => {
@@ -95,10 +95,10 @@ test("a result says how far its place is from where the student is going", async
   await expect(page.getByRole("listitem").first()).toContainText("1 km from where you’re going");
 });
 
-test("below the results, Start a group leads to the form, but not for a trip within the next hour", async ({ page }) => {
+test("below the results, Create a ride leads to the form, but not for a trip within the next hour", async ({ page }) => {
   await openResults(page);
-  await page.getByRole("link", { name: "Start a group" }).click();
-  await expect(page.getByRole("heading", { name: "Start a group" })).toBeVisible();
+  await page.getByRole("link", { name: "Create a ride" }).click();
+  await expect(page.getByRole("heading", { name: "Create a ride" })).toBeVisible();
   // From there, Change leads back to the search with the same trip.
   await page.getByRole("link", { name: "Change the trip" }).click();
   await expect(placeField(page)).toHaveValue(airport.name);
@@ -106,24 +106,24 @@ test("below the results, Start a group leads to the form, but not for a trip wit
   const place = { name: "Mysuru Palace", latitude: 12.3052, longitude: 76.6552 };
   await createGroup(person("Meera").id, { ...tripAt(2 * hour), place, seats: 4 });
   await openResults(page, { place, departure: toIndianTime(new Date(Date.now() + 40 * minute)) });
-  await expect(page.getByRole("heading", { name: "1 group going your way" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Start a group" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "1 ride going your way" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create a ride" })).toHaveCount(0);
 });
 
 test("a screen reader reads out that joining worked", async ({ page }) => {
   await page.goto(lateCab);
-  await page.getByRole("button", { name: "Join this group" }).click();
+  await page.getByRole("button", { name: "Join this ride" }).click();
   await expect(page.locator("[aria-live=polite]").getByRole("heading", { name: "You’re in!" })).toBeVisible();
 });
 
 test("the reason why joining failed is still there after the page has updated itself", async ({ page }) => {
   await page.goto(groupPath("demo-airport-last-seat"));
-  const button = page.getByRole("button", { name: "Join this group" });
+  const button = page.getByRole("button", { name: "Join this ride" });
   await expect(button).toBeEnabled();
   await joinGroup(person("Rohan").id, "demo-airport-last-seat");
   await button.click();
-  await expect(page.getByRole("heading", { name: "This cab is full" })).toBeVisible();
-  await expect(page.getByText("This group just filled up.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This ride is full" })).toBeVisible();
+  await expect(page.getByText("This ride just filled up.")).toBeVisible();
 });
 
 test("the list of places closes when someone goes on to another field, and does not open by itself", async ({ page }) => {
@@ -134,7 +134,7 @@ test("the list of places closes when someone goes on to another field, and does 
   await page.keyboard.press("Tab");
   await expect(list).toBeHidden();
   // It would cover the message that a place is missing.
-  await page.getByRole("button", { name: "Find groups" }).click();
+  await page.getByRole("button", { name: "Find rides" }).click();
   await expect(placeField(page)).toBeFocused();
   await expect(list).toBeHidden();
 });

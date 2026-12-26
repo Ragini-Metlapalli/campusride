@@ -8,7 +8,7 @@ import { editPath, readTrip, withTrip, type TripDraft } from "@/rules/trip-addre
 import { directions, tripInput, type Direction } from "@/rules/trips";
 import { buttonStyles } from "./button-styles";
 import { CampusEnd } from "./campus-end";
-import { Field, Problem } from "./field";
+import { DepartureFields } from "./departure-fields";
 import { PlaceField } from "./place-field";
 import { useDraft } from "./use-draft";
 import { useEarlyInput } from "./use-early-input";
@@ -50,10 +50,6 @@ export function TripSearch({
 
   const { direction, place, campusPoint, departure } = trip;
   const isFromCampus = direction === "from_campus";
-  // An empty field is the one that is wrong. If both are filled in, it is the moment they mean.
-  const isIncomplete = !departure.date || !departure.time;
-  const mark = (value: string) =>
-    problems.departure && !(isIncomplete && value) ? { "aria-invalid": true, "aria-describedby": "departure-problem" } : {};
 
   function change(changes: Partial<TripDraft>) {
     setTrip((before) => ({ ...before, ...changes }));
@@ -138,32 +134,10 @@ export function TripSearch({
 
       {isFromCampus ? ends : ends.toReversed()}
 
-      <div className="grid gap-1.5">
-        <div className="grid gap-3 min-[400px]:grid-cols-2">
-          <Field
-            label="Date"
-            name="date"
-            type="date"
-            {...mark(departure.date)}
-            min={dates.first}
-            max={dates.last}
-            value={departure.date}
-            onChange={(event) => change({ departure: { ...departure, date: event.target.value } })}
-          />
-          <Field
-            label="Time"
-            name="time"
-            type="time"
-            {...mark(departure.time)}
-            value={departure.time}
-            onChange={(event) => change({ departure: { ...departure, time: event.target.value } })}
-          />
-        </div>
-        <Problem id="departure-problem">{problems.departure}</Problem>
-      </div>
+      <DepartureFields value={departure} onChange={(departure) => change({ departure })} dates={dates} problem={problems.departure} />
 
       <button type="submit" disabled={!isReady || isBusy} className={buttonStyles.primary}>
-        {isBusy ? "Searching…" : "Find groups"}
+        {isBusy ? "Searching…" : "Find rides"}
       </button>
     </form>
   );

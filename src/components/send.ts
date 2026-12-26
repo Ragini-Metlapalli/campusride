@@ -1,7 +1,15 @@
 import { noConnection, serverProblem } from "@/messages";
+import type { Leaving } from "@/rules/groups";
 import type { Problems } from "@/rules/problems";
 
-type Answer = { message: string; problems?: Problems; yourGroups?: string[]; requestsToWithdraw?: number; id?: string };
+type Answer = { message: string; problems?: Problems; yourGroups?: string[]; requestsToWithdraw?: number; id?: string } & {
+  /** The answer is a question. Whoever agrees sends this along the next time. */
+  agree?: object;
+  /** Which groups the student would leave for a new one. The form sends it back if they agree. */
+  leaving?: Leaving;
+  /** Something in the form cannot change any more. */
+  isLocked?: boolean;
+};
 
 /** Sends something to our API. If anything goes wrong, "message" says what, in words for the user. */
 export async function send(address: string, body: object = {}) {

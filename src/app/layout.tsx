@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "CampusRide", template: "%s · CampusRide" },
-  description: "Team up with IIIT Bangalore students on the same route, and share the cab.",
+  description: "Team up with IIIT Bangalore students on the same route, and share the ride.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
