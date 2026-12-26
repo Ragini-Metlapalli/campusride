@@ -11,8 +11,17 @@ export const PUBLIC_API_PATHS = ["/api/auth/sign-in/email", "/api/auth/sign-up/e
 /** Shown in place of any other page while the database cannot be reached. */
 export const UNAVAILABLE_PATH = "/unavailable";
 
+export const SEARCH_PATH = "/search";
+export const NEW_GROUP_PATH = "/groups/new";
+export const TRIPS_PATH = "/trips";
+export const PROFILE_PATH = "/profile";
+
+export function groupPath(id: string) {
+  return `/groups/${id}`;
+}
+
 /** Where people arrive after signing in. */
-export const HOME_PATH = "/profile";
+export const HOME_PATH = PROFILE_PATH;
 
 /** The address of the sign-in or sign-up page that leads on to the page someone wanted. */
 export function withNext(path: typeof SIGN_IN_PATH | typeof SIGN_UP_PATH, wantedPath: string): string {

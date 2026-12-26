@@ -3,21 +3,17 @@
  * The rest of the app reads the values from here, so each one is changed in one place.
  */
 
-const search = {
-  distanceKm: 2,
-  hours: 8,
-  closeMatchHours: 3,
-  /** When results are ordered, 1 km counts as much as this many minutes. */
-  minutesPerKm: 15,
-} as const;
-
 export const settings = {
-  search,
-
-  /** Always twice the search values. DEC-4 explains why. */
-  sameJourney: {
-    distanceKm: 2 * search.distanceKm,
-    hours: 2 * search.hours,
+  /**
+   * Two groups are the same journey if they are up to twice this distance and this time apart.
+   * DEC-4 explains why, and isSameJourney in src/rules/trips.ts makes sure of it.
+   */
+  search: {
+    distanceKm: 2,
+    hours: 8,
+    closeMatchHours: 3,
+    /** When results are ordered, 1 km counts as much as this many minutes. */
+    minutesPerKm: 15,
   },
 
   campus: {
@@ -32,6 +28,8 @@ export const settings = {
     minSeats: 2,
     maxSeats: 6,
     closesHoursBeforeDeparture: 1,
+    /** Within 24 hours, by one student, so that nobody can fill the site with nonsense (ISSUE-19). */
+    maxNewPerDay: 10,
     furthestDepartureMonths: 6,
     furthestPlaceKm: 500,
     minFareRupees: 1,
@@ -59,6 +57,7 @@ export const settings = {
 
   placeSearch: {
     minLetters: 3,
+    maxSuggestions: 5,
     perStudentPerMinute: 30,
     perStudentPerDay: 200,
   },
