@@ -52,6 +52,7 @@ These values are starting points. The rest of this document refers to them by na
 | Campus | IIIT Bangalore, at 12.8443 N, 77.6633 E on OpenStreetMap |
 | Campus area | 2 km around the campus |
 | Group size | 2 to 6 people, including the organiser but not the driver |
+| New groups | 10 within 24 hours for each student |
 | Closing time | 1 hour before departure |
 | Furthest departure | 6 months ahead |
 | Furthest place | 500 km from the campus |
@@ -61,7 +62,7 @@ These values are starting points. The rest of this document refers to them by na
 | Signed-in time | 7 days since the last visit |
 | Sign-in attempts | 20 a minute from one network address, successful ones included. The same for signing up |
 | Sign-up | A name of up to 50 characters, an email address of up to 254, and a password of 8 to 128 |
-| Place search | Starts at 3 letters. 30 searches a minute and 200 a day for each student |
+| Place search | Starts at 3 letters. 30 searches a minute and 200 a day for each student. 100 a minute and 700 a day from one network address, however many students share it |
 
 ## MVP scope
 
@@ -113,8 +114,8 @@ Each statement is an acceptance criterion that can be checked by using the produ
 ### REQ-3: Entering a trip
 
 - The student picks "from campus" or "to campus", and enters the place at the other end, a date, and a time.
-- Typing shows suggestions. Choosing one puts a pin on a map. The pin can be dragged, and its final position is what counts.
-- At the campus end of the trip, the pin starts at the campus and can be moved within the campus area. The place at the other end must be outside that area.
+- Typing shows suggestions. The most common places, such as the airport and the stations, appear at once ([DEC-22](DECISIONS.md#dec-22-a-built-in-list-of-common-places)). Choosing a suggestion puts a pin on a map. The pin can be dragged, and its final position is what counts.
+- The campus end of a trip is the campus. Someone who starts a group can move the spot where it meets within the campus area, for example to a gate or a hostel. A search always counts from the centre of the campus ([DEC-24](DECISIONS.md#dec-24-the-exact-spot-on-campus-is-chosen-only-when-starting-a-group)). An info button explains this. The place at the other end must be outside the campus area.
 - If place search is unavailable, the student can place the pin by hand and name the place.
 - The place has to be chosen from the suggestions or set with the pin. Typed text alone is not enough. The place cannot be further away than the limit for the furthest place.
 - The date and time have to exist, be in the future, and not be beyond the furthest departure. This also applies to a search.
@@ -128,10 +129,11 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - The date does not matter. A search for 11:45 pm also finds a group leaving at 12:30 am, and the result clearly says that it leaves the next day.
 - Results are ordered by a score, lowest first. The score is the number of minutes between the two times, plus the distance between the two places and the distance between the two campus ends, both turned into minutes with the distance weight. If two groups have the same score, the one with more members comes first, and then the older one.
 - Close matches come first. The rest appear under "Other times".
-- Each result gives its reasons, such as "leaves 20 minutes after your time", "pickup 300 m away", and "2 seats left".
+- Each result gives its reasons, such as "leaves 20 minutes after your time", "300 m from campus", and "2 seats left".
 - Groups that rejected or removed the student are not shown.
 - If the student is already in a group for the same journey (REQ-8), the page says so and links to it.
-- If nothing fits, the page says so and offers to create a group.
+- If nothing fits, the page says so and offers to create a group, as long as there is still time for others to join it (REQ-5).
+- Results stay when the time of the search comes, because a later group can still fit.
 
 ### REQ-5: Creating a group
 
@@ -140,6 +142,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Departure must be late enough that the closing time is still in the future. Otherwise the group would close at once.
 - The number of seats has to be a whole number within the group size.
 - The organiser is a confirmed member from the start, and takes one seat.
+- A student cannot start more groups within 24 hours than the limit for new groups.
 - If the student has requests waiting for the same journey, the form tells them, before they confirm, how many will be withdrawn.
 
 ### REQ-6: Joining an open group
@@ -223,7 +226,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 ### REQ-16: Fare estimate
 
 - The fare is optional and typed by the organiser, within its limits.
-- If there is one, the group shows the amount per current member, rounded up and labelled as an estimate. It changes when members join or leave.
+- If there is one, the group shows each person's share, rounded up and labelled as an estimate. For members, it is the fare divided by the current members. Someone who could still join sees what their share would be with them in the group. It changes when members join or leave.
 - If there is none, no fare is shown. The app never suggests one.
 
 ### REQ-17: Notifications

@@ -5,7 +5,7 @@ This document sets out the agreed implementation phases, with their dependencies
 ## How the plan works
 
 - Each phase ends with a working product and builds on the one before. The behaviour is described in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md), so the tasks here only point to it.
-- A phase is done when all its tasks are done, its tests in [TEST_PLAN.md](TEST_PLAN.md) pass, and the change has been tested and reviewed as described under "Before every commit or push" in [CLAUDE.md](../CLAUDE.md). Once the site has been deployed for the first time (TASK-8), the main journey is also tried on the deployed site.
+- A phase is done when all its tasks are done, its tests in [TEST_PLAN.md](TEST_PLAN.md) pass, everything built so far has been tested together as described under "At the end of every phase" in [CLAUDE.md](../CLAUDE.md), and the change has been reviewed as described there under "Before every commit or push". Once the site has been deployed for the first time (TASK-8), the main journey is also tried on the deployed site.
 - A task is **Not started**, **In progress**, **Implemented, not verified**, **Done**, or **Blocked**. A blocked task waits for a decision that is not approved yet, and so do the tasks that need it. A phase can finish without a blocked task and its tests if nothing else needs them.
 - Under **Tests**, "its part of" is used for tests that cover several phases. Each phase runs the part that belongs to it.
 - From phase 2 on, each phase also records its scenes for the demo video. The plan for the video is not part of this repository.
@@ -43,19 +43,21 @@ This document sets out the agreed implementation phases, with their dependencies
 
 | ID | Task | Requirements | Status |
 |---|---|---|---|
-| TASK-9 | Place search behind one interface, with a limit per student and protection against someone with many accounts ([ISSUE-19](KNOWN_ISSUES.md#issue-19-anyone-can-create-accounts-on-the-demo-site)). Map, pin, and placing the pin by hand | REQ-3 | Not started |
-| TASK-10 | Rules as plain functions: distance, same journey, ordering of results, and whether a group has closed or finished at a given time | REQ-4, REQ-8, REQ-12 | Not started |
-| TASK-11 | Tables for groups and memberships, locked transactions (DEC-18), and the database rules (DEC-19). Prove the rules on Neon before building on them | REQ-8 | Not started |
-| TASK-12 | Trip form and search results | REQ-3, REQ-4 | Not started |
-| TASK-13 | Create and join open groups, with one group per journey | REQ-5, REQ-6, REQ-8 | Not started |
-| TASK-14 | Group page: seats, members, fare, phone numbers, and WhatsApp chat. Closing and finishing by the clock | REQ-12, REQ-14, REQ-16, REQ-20 | Not started |
-| TASK-15 | The My trips page | REQ-18 | Not started |
-| TASK-16 | Button for sharing a group on WhatsApp | REQ-15 | Not started |
-| TASK-17 | Demo start state: groups that dummy students have already created and joined. Later phases add their own part, such as waiting requests in phase 3 | REQ-23 | Not started |
+| TASK-9 | Place search behind one interface (`src/server/place-search.ts`), with a limit per student and per network address ([ISSUE-19](KNOWN_ISSUES.md#issue-19-anyone-can-create-accounts-on-the-demo-site)). Common places from a list in the app ([DEC-22](DECISIONS.md#dec-22-a-built-in-list-of-common-places)). Map, pin, and placing the pin by hand | REQ-3 | Done |
+| TASK-10 | Rules as plain functions in `src/rules/`: distance, same journey, ordering of results, and whether a group has closed or finished at a given time | REQ-4, REQ-8, REQ-12 | Done |
+| TASK-11 | Tables for groups and memberships, locked transactions (DEC-18), and the database rules (DEC-19), which were proven on Neon first | REQ-8 | Done |
+| TASK-12 | Trip form and search results | REQ-3, REQ-4 | Done |
+| TASK-13 | Create and join open groups, with one group per journey. The form does not ask for the joining type yet, because approval-based groups follow in phase 3. Someone who is already in a group for the journey is refused, with a link to it, until swapping is built in phase 4 | REQ-5, REQ-6, REQ-8 | Done |
+| TASK-14 | Group page: seats, members, fare, phone numbers, and WhatsApp chat. Closing and finishing by the clock | REQ-12, REQ-14, REQ-16, REQ-20 | Done |
+| TASK-15 | The My trips page | REQ-18 | Done |
+| TASK-16 | Button for sharing a group on WhatsApp | REQ-15 | Done |
+| TASK-17 | Demo start state: groups that dummy students have already created and joined (`scripts/demo-groups.ts`). Later phases add their own part, such as waiting requests in phase 3 | REQ-23 | Done |
 
-**Tests:** TEST-13 to TEST-21, TEST-23 to TEST-27, TEST-37 to TEST-40, TEST-48, TEST-67, TEST-71 to TEST-74, TEST-82, TEST-89, TEST-90; its part of TEST-12, TEST-22, TEST-66, TEST-77, TEST-83, TEST-87, TEST-88, TEST-95
+**Tests:** TEST-13 to TEST-21, TEST-23 to TEST-27, TEST-37 to TEST-40, TEST-48, TEST-67, TEST-71 to TEST-74, TEST-82, TEST-89, TEST-90, TEST-98; its part of TEST-12, TEST-22, TEST-66, TEST-77, TEST-83, TEST-87, TEST-88, TEST-95, TEST-97
 
-**Main risks:** place search quality around the campus, and the database rule for one group per journey.
+**Before it goes online:** the live site needs `GEOAPIFY_API_KEY` in Vercel's settings. Without it, the deployment stops, and the site stays as it was. After the deployment, `npm run demo:live reset` has to add the groups of the demo. It also deletes the accounts that users created, and signs everyone out.
+
+**Main risks:** place search quality around the campus, which led to the list of common places, and the database rule for one group per journey, which works on Neon.
 
 ## Phase 3: Approval-based groups
 
@@ -69,7 +71,7 @@ This document sets out the agreed implementation phases, with their dependencies
 | TASK-19 | Automatic withdrawal of other requests | REQ-8 | Not started |
 | TASK-20 | Notifications with the bell, also for the events of phase 2. Waiting requests on the My trips page | REQ-17, REQ-18 | Not started |
 
-**Tests:** TEST-29 to TEST-36, TEST-41 to TEST-47, TEST-76; its part of TEST-11, TEST-22, TEST-66, TEST-75, TEST-77, TEST-83, TEST-87, TEST-88
+**Tests:** TEST-29 to TEST-36, TEST-41 to TEST-47, TEST-76; its part of TEST-11, TEST-22, TEST-66, TEST-75, TEST-77, TEST-83, TEST-87, TEST-88, TEST-97
 
 **Main risk:** two organisers approving the same student at the same moment.
 
@@ -87,7 +89,7 @@ This document sets out the agreed implementation phases, with their dependencies
 | TASK-24 | Swap groups | REQ-9 | Not started |
 | TASK-25 | Show the new details when they change while someone is joining or asking | REQ-6, REQ-7 | Not started |
 
-**Tests:** TEST-28, TEST-49 to TEST-65, TEST-68 to TEST-70, TEST-91; its part of TEST-11, TEST-12, TEST-22, TEST-75, TEST-83, TEST-87, TEST-88, TEST-95
+**Tests:** TEST-28, TEST-49 to TEST-65, TEST-68 to TEST-70, TEST-91; its part of TEST-11, TEST-12, TEST-22, TEST-75, TEST-83, TEST-87, TEST-88, TEST-95, TEST-97
 
 **Main risk:** several of these happening at the same moment.
 
@@ -103,7 +105,7 @@ This document sets out the agreed implementation phases, with their dependencies
 | TASK-27 | Administrator pages: review reports, disable a group, suspend a student, lift a suspension | REQ-19 | Not started |
 | TASK-28 | The copy of the site for real students, with Google sign-in, the access code, and phone numbers, and without the sign-up form of the demo site | REQ-1, REQ-2 | Not started |
 
-**Tests:** TEST-8 to TEST-10, TEST-78 to TEST-81, TEST-92, TEST-93; its part of TEST-11, TEST-22, TEST-75, TEST-83
+**Tests:** TEST-8 to TEST-10, TEST-78 to TEST-81, TEST-92, TEST-93; its part of TEST-11, TEST-22, TEST-75, TEST-83, TEST-97
 
 **Main risk:** a missed permission check.
 

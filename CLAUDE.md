@@ -29,6 +29,20 @@ CampusRide is a college-focused cab-pooling application.
 - When something fails, find the underlying cause instead of repeatedly applying superficial fixes.
 - After modifying code, summarise what changed, why, and how it was validated.
 
+## At the end of every phase
+
+- Test everything that exists by then in one run, in a real browser, from the landing page and signing up to the newest feature. All finished phases count, with their edge cases and safeguards, not only the new one. `tests/browser/whole-journey.spec.ts` does the main path. Extend it in every phase, and then try to break the site by hand as well, on a computer and at the size of a phone.
+- Record the run under TEST-97 in `docs/TEST_PLAN.md`, and say in the report what was gone through and what was not.
+- Update the coverage and evidence tables in `reference/DEMO-PLAN.md`, and save the evidence it asks for.
+
+## User experience
+
+- Before designing or wording a screen, look at how real websites solve the same detail.
+- Show the simple case. If a newcomer does not need a control, leave it out or move it out of the way, and explain rules behind a small info button instead of in the text.
+- Write the way a person talks to a student: short sentences and everyday words, no rules and no technical terms. Read every sentence aloud before keeping it.
+- Always write "Today" and "Tomorrow" together with the date.
+- Changes that arrive by themselves must never make a page flicker, jump, or go blank, also on a slow or lost connection.
+
 ## Before every commit or push
 
 A change is ready to commit or push only after these steps, in this order:
@@ -52,5 +66,4 @@ The skills in `.claude/skills/` are not guaranteed to load on their own. When wo
 
 - Keep `docs/` consistent with the project as it changes.
 - Give each piece of information one home and link to it from elsewhere instead of repeating it.
-- At the end of every phase, update the coverage and evidence tables in `reference/DEMO-PLAN.md`, and save the evidence it asks for.
 - When a mistake, a correction from the user, or a surprise teaches something that would have helped earlier, record it in the learnings, using `maintain-project-docs`. What we have learned so far: @docs/LEARNINGS.md

@@ -156,6 +156,40 @@ This document records important product and technical decisions: the alternative
 - **Why:** everyone who gets the link can try everything at once, with a student account of their own. New accounts get a made-up phone number, so that nobody can message a stranger (REQ-2). The cost is that anyone can create accounts, see [ISSUE-19](KNOWN_ISSUES.md#issue-19-anyone-can-create-accounts-on-the-demo-site). This sign-up exists only on the demo site. Real students sign in with Google ([DEC-16](#dec-16-a-separate-copy-for-real-students)).
 - **Affects:** REQ-1, REQ-2, REQ-23
 
+### DEC-22: A built-in list of common places
+
+- **Status:** Approved on 26 December 2026 by the owner, as a shortcut and a fallback, on the condition that the place search itself works as well.
+- **Problem:** most trips go to the same few places, and students type "airport" or "majestic" for them, not a full name.
+- **Options:**
+  - A list of 13 places in the app, such as the airport, the railway stations, and the bus terminals, with the other names that people use for them (chosen). If the typed text fits a place on the list, that place appears at once, and what else the place search finds is added below it.
+  - The place search alone: nothing to maintain. In a trial with 32 typical searches (see DEC-15), it suggested the right place in 31 cases. But it needs one to three seconds, and it missed "satellite bus stand". With the list in front of it, the right place was among the suggestions every time.
+  - Another service, such as Google Places: probably better results, but its terms do not fit, see [DEC-15](#dec-15-technology).
+- **Why:** the usual trips need one word and no waiting, and still work when the place search is down or has reached its limit. The cost is a short list that has to be kept up to date by hand.
+- **Affects:** REQ-3
+
+### DEC-23: Open pages update themselves
+
+- **Status:** Approved on 26 December 2026 by the owner, on the condition that nobody notices the update itself, only the new data.
+- **Problem:** seats change while students are looking at them. A page that stays as it was offers seats that are gone, and an organiser does not notice that someone has joined.
+- **Options:**
+  - The pages that show seats, which are the results, the page of a group, and My trips, load their data again every ten seconds, as long as someone is looking at them (chosen). They stop after ten minutes without a sign of life, and go on when the student comes back. A page that is a form does not do this, because an update could throw away what someone is entering. The form above the results is safe, because the address of the results stays the same while someone fills it in.
+  - Only when the student loads the page again: the simplest, but what the page shows can be wrong for a long time. Joining would still be safe, because the server checks everything again.
+  - The server sends each change at once: the fastest, but it needs a server that runs all the time, or another service.
+- **Why:** everyone sees the same seats, with very little code. Only what has changed is drawn again. Without a connection, the page stays as it is, says so, and catches up afterwards. By default, Next.js would load the whole page again in that case, and the browser would show its own error, so the setting `useOffline` in `next.config.ts` is switched on. It is still experimental, and tests cover what is used of it. For the same reason, a page first asks `/api/alive` whether the site and its database can answer, and leaves everything as it is if they cannot. If the database fails in the short moment after that, the page says that something went wrong, and "Try again" brings it back.
+- **Cost:** the free database stays awake while someone is looking at a page, see [ISSUE-14](KNOWN_ISSUES.md#issue-14-free-services-have-limits). With each update, Next.js also loads the pages behind the visible links in advance again. Results with three groups send nine small requests every ten seconds. In one rare case, input can still get lost: when someone goes back to the form while an update is on its way, and the server then fails to answer it.
+- **Affects:** REQ-4, REQ-6, REQ-18
+
+### DEC-24: The exact spot on campus is chosen only when starting a group
+
+- **Status:** Approved on 26 December 2026 by the owner, who had asked whether the pin at the campus end is needed, because it confuses people.
+- **Problem:** a trip from campus starts at the campus. A pin that can be moved there raises a question that most people do not have.
+- **Options:**
+  - A search always counts from the centre of the campus. Someone who starts a group can change the spot, because groups do meet at a gate or a hostel. An info button explains it in both forms. Wherever a group is shown, in the results, on its own page, and in My trips, it says how far from campus the group meets (chosen).
+  - A pin in both forms, as before: more exact distances in a search, but one more decision for everyone.
+  - No pin at all: the simplest, but a group could not say where on campus it meets.
+- **Why:** most people go from the campus itself. Whoever organises a group knows where it meets, and everyone else only has to read it.
+- **Affects:** REQ-3, REQ-4
+
 ## Technical decisions
 
 ### DEC-15: Technology
@@ -170,12 +204,12 @@ This document records important product and technical decisions: the alternative
 | Database access | Drizzle, with the `pg` driver | Typed, and close enough to SQL for locks and database rules | Prisma: friendlier, but more distance from the locking |
 | Sign-in | Better Auth | A tested library instead of our own code. Sessions are in our database, so a suspended student is cut off at once | Auth.js, which is now part of Better Auth |
 | Styling | Tailwind CSS 4 | One set of colours and sizes for all pages, written next to what it styles. Next.js supports it directly | CSS Modules: no extra package, but a separate style file for every component. A component library: ready-made parts, but heavier, and harder to give a look of its own |
-| Place search | [Geoapify](https://www.geoapify.com/pricing/), called from the server | Free for 3,000 searches a day, no credit card needed, and results may be stored | Google Places: probably better coverage, but its [terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) forbid other maps and limit storing coordinates to 30 days, and matching needs stored coordinates. Photon: needs no key, but gives no guarantee that it is available. It is the fallback |
+| Place search | [Geoapify](https://www.geoapify.com/pricing/), called from the server | Free for 3,000 questions a day, no credit card needed, and results may be stored | Google Places: probably better coverage, but its [terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) forbid other maps and limit storing coordinates to 30 days, and matching needs stored coordinates. Photon: needs no key, but gives no guarantee that it is available. It is the fallback |
 | Map | MapLibre with [OpenFreeMap](https://openfreemap.org/) | Free, and needs no key | Google Maps: needs a billing account |
 | Hosting | [Vercel Hobby](https://vercel.com/docs/plans/hobby), with functions in Singapore | Free address, and a deployment for every push to the main branch | Render: its free service [sleeps after 15 idle minutes](https://render.com/docs/free) |
 | Tests | Vitest with a real PostgreSQL in Docker, and Playwright | Simultaneous actions can only be tested against a real database | Mocked tests, which would miss those bugs |
 
-- **How the parts fit together:** API routes check the input, who is signed in, and whether they may do this. They call services, with one function per action. Rules such as matching are plain functions that do not use the database or the network. Place search sits behind one interface, so the provider can be replaced without changing the matching.
+- **How the parts fit together:** API routes check the input, who is signed in, and whether they may do this. They call services, with one function per action. Rules such as matching are plain functions that do not use the database or the network. Place search sits behind one interface, so the provider can be replaced without changing the matching. How the service is asked matters: Geoapify has one way to search for the beginning of a name and one for whole words, and it may decide by itself what kind of place is meant. For "majestic", it chose a suburb of Chennai and gave no other answer. So the app asks both ways, and a third time only for places with a name of their own, all at the same moment. It sorts the answers by distance, with important places counting as closer. In a trial with 32 typical searches on 26 December 2026, the right place was first in 27 cases, and among the five suggestions in 31. With the beginning of the name alone, it was first in 19, and among them in 22.
 - **Each job has one place in the code:** one function confirms a student in a group, whether by joining, approval, or creating. One ends a membership, whether by leaving, removal, or suspension. One closes a group, whether cancelled or disabled. One answers "may this student do this?" One settings file holds the limits.
 - **Affects:** everything
 
@@ -209,13 +243,16 @@ This document records important product and technical decisions: the alternative
 
 ### DEC-19: The database itself refuses a second seat
 
-- **Status:** Approved on 26 December 2026 by the owner. Phase 2 has to prove that it works on Neon, where the live database is hosted.
+- **Status:** Approved on 26 December 2026 by the owner. Proven the same day on Neon, where the live database is hosted. On a temporary copy without any data, all 17 checks passed, over a direct connection and through Neon's connection pooler. They covered every rule below, also with simultaneous requests.
 - **Problem:** a bug in our own code must not be able to break the most important rule.
 - **Options:** database rules as a second line of defence (chosen), or rely on DEC-18 alone.
 - **How it works.** The database refuses more members than seats, two active memberships of one student in one group, and two confirmed memberships of one student for the same journey. The last one is an exclusion rule, a PostgreSQL feature that refuses overlapping entries. Each confirmed membership carries its group's direction, a circle with the search distance around its place, and the search time either side of its departure. Two memberships of one student may not overlap in all three, which is exactly the rule in DEC-4.
 - **Details that matter:**
   - These values are copied from the group. They change only when an organiser who is alone changes the group, in the same transaction.
   - Memberships in departed groups are marked as finished before the student is confirmed elsewhere, or changes their group, so that this rule ignores them. The mark changes nothing else.
+  - More members than seats are refused by a trigger, which is a function that the database runs after each new membership and after each change to the number of seats. It locks the group before it counts.
+  - The rules are in the migration `drizzle/0002_membership_rules.sql`, because Drizzle cannot describe them in `schema.ts`.
+  - The code compares the circles exactly as PostgreSQL does, including the millimetre that it allows for rounding. An earlier version compared distances instead, and disagreed with the database about 1 of 200,000 random pairs. A student would have seen an error instead of a clear message.
   - The circles use web-map coordinates with the radius adjusted for latitude, and the code uses the same formula. A flat map centred on the campus was wrong for 38,000 of 300,000 test pairs across India. The adjusted circles were right for all of them.
 - **Affects:** REQ-8
 
