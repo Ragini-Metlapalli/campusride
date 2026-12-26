@@ -203,7 +203,7 @@ This document records important product and technical decisions: the alternative
 
 ### DEC-26: The words on the site
 
-- **Status:** Approved on 26 December 2026 by the owner, who asked for simpler words after seeing the screens of phase 4, and wanted the options to be reviewed first. An independent reviewer who read every text on the site helped to choose them. The owner has not confirmed the final list yet.
+- **Status:** Approved on 26 December 2026 by the owner, who asked for simpler words after seeing the screens of phase 4, and wanted the options to be reviewed first. An independent reviewer who read every text on the site helped to choose them. The owner confirmed the final list on 27 December 2026.
 - **Problem:** the first texts spoke of cabs, groups, and organisers. A cab can also be an auto, and it is not booked in the app. "Arjun Menon's cab" sounded as if Arjun were the driver. "Nobody else can join" confused people who had joined already.
 - **Decision:** the documents keep the exact terms, and the site uses the words below. The code follows the documents, except that it says "switching" for swapping, and "ride" for a group that someone is in.
 

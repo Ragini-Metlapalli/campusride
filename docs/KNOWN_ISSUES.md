@@ -4,7 +4,7 @@ This document tracks what is still unresolved: bugs, limitations, risks, and pen
 
 ## Pending decisions
 
-- [DEC-26](DECISIONS.md#dec-26-the-words-on-the-site): the words on the site are in use, and the owner has not confirmed the final list yet.
+None at the moment.
 
 ## Risks
 
