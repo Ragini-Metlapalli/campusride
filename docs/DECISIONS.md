@@ -69,13 +69,13 @@ This document records important product and technical decisions: the alternative
 - **Status:** Approved on 26 December 2026 by the owner.
 - **Problem:** the first draft had one list of statuses for a group. But a group can be full while no cab is booked, so one label cannot say both. The three booking statuses are described in DEC-8. This decision is only about how seats and booking are shown.
 - **Options:** two labels (chosen), or one list that the organiser updates by hand.
-- **Why:** "Seats: 3 of 4 taken" is counted by the app, so it is never out of date. "Cab: Not booked, Booking, or Booked" is set by the organiser with a button.
+- **Why:** "3 of 4 seats taken" is counted by the app, so it is never out of date. "Not booked yet, Booking in progress, or Booked" is set by the organiser.
 - **Affects:** REQ-13
 
 ### DEC-8: The organiser runs the booking
 
 - **Status:** Approved on 25 December 2026 by the owner.
-- **Problem:** a group's booking is "Not booked", "Booking", or "Booked". The first draft let "an authorised group member" change it, without saying who authorises them.
+- **Problem:** a group's booking is "Not booked yet", "Booking in progress", or "Booked". The first draft let "an authorised group member" change it, without saying who authorises them.
 - **Options:** only the organiser (chosen), or any member.
 - **Why:** one person is in charge. Starting the booking also closes the group, so students who are waiting get an answer, and no separate "close" step is needed.
 - **Affects:** REQ-13
@@ -172,23 +172,52 @@ This document records important product and technical decisions: the alternative
 - **Status:** Approved on 26 December 2026 by the owner, on the condition that nobody notices the update itself, only the new data.
 - **Problem:** seats change while students are looking at them. A page that stays as it was offers seats that are gone, and an organiser does not notice that someone has joined.
 - **Options:**
-  - The pages that show seats, which are the results, the page of a group, and My trips, load their data again every ten seconds, as long as someone is looking at them (chosen). They stop after ten minutes without a sign of life, and go on when the student comes back. A page that is a form does not do this, because an update could throw away what someone is entering. The form above the results keeps what was entered, because the address of the results stays the same while someone fills it in. The list of notifications updates itself in the same way. The bell is on every page, and only asks for its number.
+  - The pages that show seats, which are the results, the page of a group, and My trips, load their data again every ten seconds, as long as someone is looking at them (chosen). They stop after ten minutes without a sign of life, and go on when the student comes back. A page that is a form or asks a question does not do this, because an update could throw away what someone is entering, or change what they are reading. The form above the results keeps what was entered, because the address of the results stays the same while someone fills it in. The list of notifications updates itself in the same way. The bell is on every page, and only asks for its number.
   - Only when the student loads the page again: the simplest, but what the page shows can be wrong for a long time. Joining would still be safe, because the server checks everything again.
   - The server sends each change at once: the fastest, but it needs a server that runs all the time, or another service.
 - **Why:** everyone sees the same seats, with very little code. Only what has changed is drawn again. Without a connection, the page stays as it is, says so, and catches up afterwards. By default, Next.js would load the whole page again in that case, and the browser would show its own error, so the setting `useOffline` in `next.config.ts` is switched on. It is still experimental, and tests cover what is used of it. For the same reason, a page first asks `/api/alive` whether the site and its database can answer, and leaves everything as it is if they cannot. If the database fails in the short moment after that, the page says that something went wrong, and "Try again" brings it back.
 - **Cost:** the free database stays awake while someone is looking at a page, see [ISSUE-14](KNOWN_ISSUES.md#issue-14-free-services-have-limits). With each update, Next.js also loads the pages behind the visible links in advance again. Results with three groups send eleven small requests every ten seconds, two of them for the bell. While a page is brought up to date, by itself or after a button, a link only opens when that is done. This is only noticeable on a very slow connection. In one rare case, input can still get lost: when the server fails to answer an update that is already on its way, while the form above the results is open.
 - **Affects:** REQ-4, REQ-6, REQ-18
 
-### DEC-24: The exact spot on campus is chosen only when starting a group
+### DEC-24: Only an organiser chooses the exact spot on campus
 
 - **Status:** Approved on 26 December 2026 by the owner, who had asked whether the pin at the campus end is needed, because it confuses people.
 - **Problem:** a trip from campus starts at the campus. A pin that can be moved there raises a question that most people do not have.
 - **Options:**
-  - A search always counts from the centre of the campus. Someone who starts a group can change the spot, because groups do meet at a gate or a hostel. An info button explains it in both forms. Wherever a group is shown, in the results, on its own page, and in My trips, it says how far from campus the group meets (chosen).
+  - A search always counts from the centre of the campus. Someone who starts a group can change the spot, and so can an organiser who is still alone in it (REQ-11), because groups do meet at a gate or a hostel. An info button explains it in every form. Wherever a group is shown, in the results, on its own page, and in My trips, it says how far from campus the group meets (chosen).
   - A pin in both forms, as before: more exact distances in a search, but one more decision for everyone.
   - No pin at all: the simplest, but a group could not say where on campus it meets.
 - **Why:** most people go from the campus itself. Whoever organises a group knows where it meets, and everyone else only has to read it.
 - **Affects:** REQ-3, REQ-4
+
+### DEC-25: Every step that others notice has a page of its own
+
+- **Status:** Approved on 26 December 2026 by the owner, on the condition that every feature stays easy to find and that it is never too much at once.
+- **Problem:** leaving, removing someone, cancelling, booking, and switching affect other people, and most of them cannot be undone. In a list with buttons, a second tap can hit the button of another person, because the list has moved in the meantime.
+- **Options:**
+  - One card on the page of the group lists everything that someone can do with it, one line each. A line only appears when it makes sense. It leads to a page that says what happens and to whom, with one button for it and one that changes nothing (chosen). Switching starts at another group, so the page of that group leads to its question, and the form for a new group asks it in place.
+  - A button next to each member, as in the list of requests: one tap less, but on a phone there is no room for a name, "Chat", and "Remove".
+  - A dialog on top of the page: Back would leave the page instead of closing it, and the page behind it goes on changing.
+- **Why:** such a page has no list of buttons that could move, and it does not update itself, so nothing changes while someone reads it. The server checks everything again. If something has changed that matters, it asks once more, and a tap that is already on its way does not count as an answer.
+- **Affects:** REQ-9, REQ-10, REQ-11, REQ-13
+
+### DEC-26: The words on the site
+
+- **Status:** Approved on 26 December 2026 by the owner, who asked for simpler words after seeing the screens of phase 4, and wanted the options to be reviewed first. An independent reviewer who read every text on the site helped to choose them. The owner has not confirmed the final list yet.
+- **Problem:** the first texts spoke of cabs, groups, and organisers. A cab can also be an auto, and it is not booked in the app. "Arjun Menon's cab" sounded as if Arjun were the driver. "Nobody else can join" confused people who had joined already.
+- **Decision:** the documents keep the exact terms, and the site uses the words below. The code follows the documents, except that it says "switching" for swapping, and "ride" for a group that someone is in.
+
+| In the documents | On the site | Not used, and why |
+|---|---|---|
+| Group | A ride. A "trip" is where and when someone goes, as in "My trips" | "Cab", because it can be an auto. "Group", because it sounds like a chat |
+| Organiser | No title. Someone "manages this ride", and in a list it is "With Arjun Menon" | "Organiser", because it is stiff. "Host", because in India it is used for people who rent out their car |
+| Creating a group | "Create a ride" | "Start a ride", because in taxi apps this is what the driver does |
+| A group that takes nobody new | "New people can't join" for those who are in it. Everyone else reads the reason, such as "This ride is full" | "Nobody else can join" |
+| Phone numbers of a settled group | "Call or message each other". Before joining, everyone also reads who will see their number, and when | |
+| Swapping | "Switch to this ride" | |
+
+- **Trade-off:** the documents and the site use different words for the same thing. The documents need exact terms, and a student should not have to learn any.
+- **Affects:** every page and notification
 
 ## Technical decisions
 
@@ -227,10 +256,9 @@ This document records important product and technical decisions: the alternative
 | Create | The student, then any groups being left | The details follow REQ-3 and REQ-5. The student agreed to leave exactly the groups that clash, and knows how many of their waiting requests end with it |
 | Approve | The student who asked, then the group | The student's latest request is still waiting, the group is accepting people, and the student is not in a group for this journey |
 | Reject, withdraw | The student who asked, then the group | The student's latest request is still waiting and has not expired |
-| Leave, remove | The member, then the group | They are still a member, and the group is active and has not departed. An organiser cannot remove themselves |
-| Change date, time, or places | The organiser, then the group | The group is active and has not reached its closing time, nobody else is in it or waiting, the new details follow the rules for a new group, and the group would not be for the same journey as another group or request of the organiser |
-| Change seats or fare | The group | The group is active and has not departed, and the seats stay within the group size and not below the number of members |
-| Change booking, cancel, disable | The group | The group is active and has not departed |
+| Leave, remove | The member, then the group | They are still a member, and the group is active and has not departed. Someone who leaves has read what it does: whether a booking has started, and whether someone takes over or the group ends. An organiser cannot remove themselves |
+| Change date, time, places, seats, or fare | The organiser, then the group | The group is active and has not reached its closing time, nobody else is in it or waiting, the new details follow the rules for a new group, and the group would not be for the same journey as another group or request of the organiser. For the seats and the fare, it is enough that the group is active and has not departed, and that the seats stay within the group size and not below the number of members |
+| Change booking, cancel, disable | The group | The group is active and has not departed. An organiser who cancels has read the names of everyone who would lose their seat |
 | Suspend | The student, then each of their groups | The student is not suspended, and is not the administrator doing it |
 | Lift a suspension | The student | The student is suspended |
 

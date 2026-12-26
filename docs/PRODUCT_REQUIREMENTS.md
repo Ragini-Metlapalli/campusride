@@ -25,9 +25,11 @@ CampusRide is planned as two versions. The **demo site** is filled with made-up 
 - **Organiser:** the member who created the group, or took it over.
 - **Administrator:** a normal account with extra rights to handle reports and misuse.
 
+These are the words of the documents and the code. The site itself uses simpler ones, such as "ride" for a group ([DEC-26](DECISIONS.md#dec-26-the-words-on-the-site)).
+
 | Action | Signed out | Any student | Member | Organiser | Administrator |
 |---|---|---|---|---|---|
-| Search groups. See route, time, seats, fare, and organiser's name | No | Yes | Yes | Yes | Yes |
+| Search groups. See route, time, seats, fare, booking status, and organiser's name | No | Yes | Yes | Yes | Yes |
 | Join a group or ask to join | No | Yes | Already in | Already in | As a student |
 | See members' names | No | No | Yes | Yes | Yes |
 | See members' phone numbers | No | No | Once settled (REQ-14) | Once settled (REQ-14) | No |
@@ -115,7 +117,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 - The student picks "from campus" or "to campus", and enters the place at the other end, a date, and a time.
 - Typing shows suggestions. The most common places, such as the airport and the stations, appear at once ([DEC-22](DECISIONS.md#dec-22-a-built-in-list-of-common-places)). Choosing a suggestion puts a pin on a map. The pin can be dragged, and its final position is what counts.
-- The campus end of a trip is the campus. Someone who starts a group can move the spot where it meets within the campus area, for example to a gate or a hostel. A search always counts from the centre of the campus ([DEC-24](DECISIONS.md#dec-24-the-exact-spot-on-campus-is-chosen-only-when-starting-a-group)). An info button explains this. The place at the other end must be outside the campus area.
+- The campus end of a trip is the campus. Someone who starts a group can move the spot where it meets within the campus area, for example to a gate or a hostel. A search always counts from the centre of the campus ([DEC-24](DECISIONS.md#dec-24-only-an-organiser-chooses-the-exact-spot-on-campus)). An info button explains this. The place at the other end must be outside the campus area.
 - If place search is unavailable, the student can place the pin by hand and name the place.
 - The place has to be chosen from the suggestions or set with the pin. Typed text alone is not enough. The place cannot be further away than the limit for the furthest place.
 - The date and time have to exist, be in the future, and not be beyond the furthest departure. This also applies to a search.
@@ -177,7 +179,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 ### REQ-9: Swapping groups
 
-- If a student who is in a group joins an open group or creates one for the same journey, the app asks once, for example "You are in Priya's group. Leave it and join this one?"
+- If a student who is in a group joins an open group or creates one for the same journey, the app asks once, for example "You'll leave your current ride with Priya and join this one."
 - Leaving and joining happen together. If the new group can no longer take the student, they stay where they are, and are told why.
 - If the new group clashes with two of their groups, because it is for the same journey as each of them, the question names both, and the swap leaves both. The swap goes ahead only if the clashing groups are exactly the ones the student agreed to leave.
 - Leaving works as in REQ-10.
@@ -188,7 +190,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - If booking has started, the app warns the student before they leave.
 - When the organiser leaves, the member who joined first takes over. The confirmation says who that is, and the new organiser and the members are told.
 - If the organiser is the only member, leaving cancels the group.
-- If the cab was marked as booked, it goes back to "Booking" when the organiser leaves, until the new organiser confirms it. The group stays closed.
+- If the ride was marked as booked, it goes back to "Booking in progress" when the organiser leaves, until the new organiser confirms it. The group stays closed.
 
 ### REQ-11: Changing, removing, and cancelling
 
@@ -207,10 +209,10 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 ### REQ-13: Booking
 
-- The cab is "Not booked", "Booking", or "Booked". Only the organiser changes this, in either direction, because a booking can fall through.
-- Starting the booking closes the group: nobody new can join, waiting requests are closed and those students are told, and members can see each other's numbers. The button says so. Going back to "Not booked" reopens the group, if its closing time has not passed.
-- A full group stays "Not booked" until the organiser changes it.
-- The group shows two labels: seats, such as "3 of 4 taken", which the app counts, and the cab, which the organiser sets.
+- The booking is "Not booked yet", "Booking in progress", or "Booked". Only the organiser changes this, in either direction, because a booking can fall through. As long as nobody else is in the group, the app does not offer to start it.
+- Starting the booking closes the group: nobody new can join, waiting requests are closed and those students are told, and members can see each other's numbers. The page says all of this first. Going back to "Not booked yet" reopens the group, if its closing time has not passed.
+- A full group stays "Not booked yet" until the organiser changes it.
+- The group shows two labels: seats, such as "3 of 4 seats taken", which the app counts, and the booking, which the organiser sets.
 
 ### REQ-14: Phone numbers and WhatsApp chat
 
@@ -254,6 +256,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 - It lists the student's upcoming groups and waiting requests, soonest first, followed by past ones.
 - A waiting request shows when it ends, with a reminder that the student can ask other groups or join an open one in the meantime. One whose time has run out says so until the group has left, because nobody is notified about it (REQ-7).
+- A trip that was cancelled, or from which the student was removed, stays in the list until its departure, marked "Cancelled" or "Removed", so that nobody wonders where it went. Someone who left by themselves does not see it any more.
 
 ### REQ-19: Reports and administration
 
@@ -266,13 +269,13 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 ### REQ-20: Privacy
 
-- Students outside a group, including former members, see its route, time, seats, fare, and organiser's name, but no members' names and no phone numbers.
+- Students outside a group, including former members, see its route, time, seats, fare, booking status, and organiser's name, but no members' names and no phone numbers. This also holds for old notifications.
 - These rules apply to the data the server sends, not only to what the page shows.
 - Every action is checked on the server against the permissions above.
 
 ### REQ-21: Errors and usability
 
-- Every error says what happened and what to do next. For example: "This group just filled up. Here are other groups for your journey."
+- Every error says what happened and what to do next. For example: "This ride just filled up.", with "Other rides for this trip" below it.
 - If an action fails, nothing is half saved, and the form keeps what the student typed. A form that is only half filled in is still so when the student comes back to it in the same tab. The form above the results always shows the trip that they are for.
 - Forms do not offer what cannot be chosen, such as past dates. The server checks everything again, by its own clock, because time passes while a form is open and the clock of a device can be wrong.
 - Pages that are loading or have nothing to show say so.

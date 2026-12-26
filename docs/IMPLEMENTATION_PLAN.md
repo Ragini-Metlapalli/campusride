@@ -83,13 +83,13 @@ This document sets out the agreed implementation phases, with their dependencies
 
 | ID | Task | Requirements | Status |
 |---|---|---|---|
-| TASK-21 | Leave, with handover. From then on, whoever is refused a second ride for a journey is also told to leave the first one (REQ-8) | REQ-10, REQ-8 | Not started |
-| TASK-22 | Change, remove, and cancel | REQ-11 | Not started |
-| TASK-23 | Booking status | REQ-13 | Not started |
-| TASK-24 | Swap groups | REQ-9 | Not started |
-| TASK-25 | Show the new details when they change while someone is joining or asking | REQ-6, REQ-7 | Not started |
+| TASK-21 | Leave, with handover. From then on, whoever is refused a second ride for a journey is also told to leave the first one (REQ-8) | REQ-10, REQ-8 | Done |
+| TASK-22 | Change, remove, and cancel | REQ-11 | Done |
+| TASK-23 | Booking status | REQ-13 | Done |
+| TASK-24 | Swap groups | REQ-9 | Done |
+| TASK-25 | Show the new details when they change while someone is joining or asking | REQ-6, REQ-7 | Done |
 
-**Tests:** TEST-28, TEST-49 to TEST-65, TEST-68 to TEST-70, TEST-91; its part of TEST-11, TEST-12, TEST-22, TEST-47, TEST-75, TEST-83, TEST-87, TEST-88, TEST-95, TEST-97
+**Tests:** TEST-28, TEST-49 to TEST-65, TEST-68 to TEST-70, TEST-91, TEST-102, TEST-103; its part of TEST-11, TEST-12, TEST-22, TEST-47, TEST-75, TEST-83, TEST-87, TEST-88, TEST-95, TEST-97
 
 **Main risk:** several of these happening at the same moment.
 
