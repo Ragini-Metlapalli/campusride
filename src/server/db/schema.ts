@@ -3,12 +3,18 @@ import {
   bigint,
   boolean,
   check,
+  customType,
+  doublePrecision,
   index,
+  integer,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
+  unique,
 } from "drizzle-orm/pg-core";
+import { directions } from "@/rules/trips";
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = timestamp("updated_at", { withTimezone: true })
@@ -85,6 +91,68 @@ export const verifications = pgTable(
     updatedAt,
   },
   (table) => [index("verifications_identifier_idx").on(table.identifier)],
+);
+
+/*
+ * Groups, and who is in them. Whether a group is full, closed, or finished is not saved here. It is
+ * worked out from its members and its departure whenever it is needed (DEC-20).
+ */
+
+export const tripDirection = pgEnum("trip_direction", directions);
+
+export const groups = pgTable(
+  "groups",
+  {
+    id: text("id").primaryKey(),
+    organiserId: text("organiser_id")
+      .notNull()
+      .references(() => users.id),
+    direction: tripDirection("direction").notNull(),
+    /** The end of the trip that is not the campus. */
+    placeName: text("place_name").notNull(),
+    placeLatitude: doublePrecision("place_latitude").notNull(),
+    placeLongitude: doublePrecision("place_longitude").notNull(),
+    /** The exact spot at the campus end. */
+    campusLatitude: doublePrecision("campus_latitude").notNull(),
+    campusLongitude: doublePrecision("campus_longitude").notNull(),
+    departsAt: timestamp("departs_at", { withTimezone: true }).notNull(),
+    /** Including the organiser's. */
+    seats: smallint("seats").notNull(),
+    /** What the organiser expects the whole cab to cost, in rupees. */
+    fare: integer("fare"),
+    createdAt,
+  },
+  (table) => [index("groups_departs_at_idx").on(table.departsAt)],
+);
+
+const circle = customType<{ data: string }>({ dataType: () => "circle" });
+const period = customType<{ data: string }>({ dataType: () => "tstzrange" });
+
+/**
+ * One row for each student who is confirmed in a group. The first one of a group is the organiser's.
+ * "direction", "area", and "period" are copied from the group, so that the database itself can refuse
+ * a second seat for the same journey. That rule is in the migration "membership_rules" (DEC-19).
+ */
+export const memberships = pgTable(
+  "memberships",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    direction: tripDirection("direction").notNull(),
+    area: circle("area").notNull(),
+    period: period("period").notNull(),
+    /** Set once the group has departed, so that the rule against a second seat ignores it. */
+    finished: boolean("finished").notNull().default(false),
+  },
+  (table) => [
+    unique("one_membership_per_group").on(table.groupId, table.userId),
+    index("memberships_user_id_idx").on(table.userId),
+  ],
 );
 
 /** One row for each attempt that counts towards a limit, such as a sign-in. */

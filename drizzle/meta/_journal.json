@@ -8,6 +8,20 @@
       "when": 1798226215332,
       "tag": "0000_accounts_and_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798259957905,
+      "tag": "0001_groups_and_memberships",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798259991348,
+      "tag": "0002_membership_rules",
+      "breakpoints": true
     }
   ]
 }
