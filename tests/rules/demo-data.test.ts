@@ -143,7 +143,7 @@ test.each(["00:00", "06:45", "13:20", "22:59", "23:59"])("TEST-88: the start sta
 
 test("REQ-23: the start state covers the main situations", () => {
   const now = new Date();
-  const states = demoGroups(now).map((group) => ({ ...group, ...groupState({ ...group, members: group.people.length }, now) }));
+  const states = demoGroups(now).map((group) => ({ ...group, ...groupState({ booking: "not_booked", ...group, status: "active", members: group.people.length }, now) }));
   const upcoming = states.filter(({ hasDeparted }) => !hasDeparted);
   expect(upcoming.some(({ seatsLeft }) => seatsLeft === 1), "almost full").toBe(true);
   expect(upcoming.some(({ isFull, showsNumbers }) => isFull && showsNumbers), "settled").toBe(true);

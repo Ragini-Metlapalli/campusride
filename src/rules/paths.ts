@@ -21,6 +21,16 @@ export function groupPath(id: string) {
   return `/groups/${id}`;
 }
 
+/** Asks before someone gives up their seat. */
+export const leavePath = (id: string) => `${groupPath(id)}/leave`;
+/** Asks before someone gives up their ride for this one. */
+export const switchPath = (id: string) => `${groupPath(id)}/switch`;
+/** For the organiser: asks before cancelling, lets them choose whom to remove, and is the form for changes. */
+export const cancelPath = (id: string) => `${groupPath(id)}/cancel`;
+export const removePath = (id: string) => `${groupPath(id)}/remove`;
+export const bookingPath = (id: string) => `${groupPath(id)}/booking`;
+export const changePath = (id: string) => `${groupPath(id)}/change`;
+
 /** Where people arrive after signing in. */
 export const HOME_PATH = SEARCH_PATH;
 

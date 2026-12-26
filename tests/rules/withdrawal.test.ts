@@ -197,7 +197,7 @@ test("TEST-46: a student with requests waiting is told how many they give up bef
   const before = [await db.$count(groups), await db.$count(memberships), await db.$count(notifications)];
   await expect(create("Rohan")).rejects.toMatchObject({
     status: 409,
-    message: "You’re still waiting to hear from 1 group for this trip. If you start your own, we’ll cancel that request.",
+    message: "If you create your own ride, your waiting request for this trip will be cancelled.",
     more: { requestsToWithdraw: 1 },
   });
   // Nothing has happened yet.
@@ -208,7 +208,7 @@ test("TEST-46: a student with requests waiting is told how many they give up bef
   await ask("Rohan", second);
   await ask("Rohan", otherTrip);
   await expect(create("Rohan", { requestsToWithdraw: 1 })).rejects.toMatchObject({
-    message: "You’re still waiting to hear from 2 groups for this trip. If you start your own, we’ll cancel those requests.",
+    message: "If you create your own ride, your 2 waiting requests for this trip will be cancelled.",
     more: { requestsToWithdraw: 2 },
   });
 
@@ -231,7 +231,7 @@ test("TEST-46: the form gets the number from the API, and sends it back to go ah
   const question = await send(form);
   expect(question.status).toBe(409);
   const { message, ...more } = await question.json();
-  expect(message).toContain("1 group");
+  expect(message).toContain("your waiting request for this trip");
   expect(more).toEqual({ requestsToWithdraw: 1 });
   expect((await send({ ...form, ...more })).status).toBe(201);
   expect(await requestsOf("Rohan")).toEqual(["withdrawn"]);

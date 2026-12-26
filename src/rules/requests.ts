@@ -2,7 +2,7 @@ import { closingTime } from "./groups";
 
 /**
  * What can become of a request to join a group (REQ-7). It starts as "waiting" and changes only once.
- * "closed" is for the requests that end because the organiser starts to book the cab.
+ * "closed" is for the requests that end because the organiser starts to book, or because the group ends.
  */
 export const requestStatuses = ["waiting", "approved", "rejected", "withdrawn", "closed"] as const;
 export type RequestStatus = (typeof requestStatuses)[number];

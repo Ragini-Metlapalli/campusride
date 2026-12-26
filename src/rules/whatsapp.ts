@@ -8,7 +8,7 @@ export function shareLink(group: Trip & { seatsLeft: number }, address: string) 
   const night = nightOf(group.departsAt);
   const time = formatTime(group.departsAt) + (night ? ` (late on ${night} night)` : "");
   const text = [
-    `Sharing a cab from ${from} to ${to}`,
+    `Sharing a ride from ${from} to ${to}`,
     `${formatDate(group.departsAt)}, ${time} · ${seatsText(group.seatsLeft)}`,
     `Join here: ${address}`,
   ].join("\n");

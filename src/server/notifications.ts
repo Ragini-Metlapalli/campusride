@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { wordsFor } from "@/rules/notifications";
 import { db } from "./db";
-import { groups, notifications, users } from "./db/schema";
+import { groups, memberships, notifications, users } from "./db/schema";
 import { selectGroups } from "./groups";
 import { withoutValues } from "./reason-of";
 
@@ -14,7 +14,9 @@ export function findNotifications(userId: string, now: Date) {
         kind: notifications.kind,
         groupId: notifications.groupId,
         person: users.name,
+        personId: notifications.personId,
         withdrawnFrom: notifications.withdrawnFrom,
+        bookingReopened: notifications.bookingReopened,
         isRead: notifications.isRead,
         createdAt: notifications.createdAt,
       })
@@ -25,10 +27,17 @@ export function findNotifications(userId: string, now: Date) {
 
     const ids = new Set(found.flatMap(({ groupId, withdrawnFrom }) => [groupId, ...withdrawnFrom]));
     const about = new Map((await selectGroups().where(inArray(groups.id, [...ids]))).map((group) => [group.id, group]));
-    return found.map(({ person, withdrawnFrom, ...notification }) => {
+    const seats = await db.select({ groupId: memberships.groupId }).from(memberships).where(eq(memberships.userId, userId));
+    const isInGroup = new Set(seats.map(({ groupId }) => groupId));
+    return found.map(({ person, personId, withdrawnFrom, bookingReopened, ...notification }) => {
       const { kind, groupId } = notification;
+      const [group, isIn] = [about.get(groupId)!, isInGroup.has(groupId)];
+      // Whoever is not in the group any more does not see who else is or was, apart from its organiser. Who has
+      // asked is only for the organiser, as long as they are (REQ-20).
+      const isOrganiser = isIn && group.organiserId === userId;
+      const mayRead = kind === "asked" ? isOrganiser : isIn || personId === group.organiserId;
       const organisers = withdrawnFrom.flatMap((id) => about.get(id)?.organiser ?? []);
-      return { ...notification, ...wordsFor({ kind, person, group: about.get(groupId)!, withdrawnFrom: organisers }, now) };
+      return { ...notification, ...wordsFor({ kind, person: mayRead ? person : null, bookingReopened, isIn, isOrganiser, group, withdrawnFrom: organisers }, now) };
     });
   });
 }

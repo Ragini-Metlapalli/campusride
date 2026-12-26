@@ -54,10 +54,11 @@ export async function resetDemoData(now = new Date()) {
 
 /** Adds the groups of the start state, with the same functions as the app, so that the same rules apply. */
 export async function addDemoGroups(tx: Transaction, now: Date) {
-  for (const { people, asking = [], ...group } of demoGroups(now)) {
+  for (const { people, asking = [], booking = "not_booked", ...group } of demoGroups(now)) {
     const [organiser, ...others] = people.map(demoId);
     await addGroup(tx, organiser!, group, now);
     for (const student of others) await confirmStudent(tx, student, group, now);
+    await tx.update(schema.groups).set({ booking }).where(eq(schema.groups.id, group.id));
     for (const student of asking) await addRequest(tx, demoId(student), { ...group, organiserId: organiser! });
   }
   // Nobody needs news about what they did themselves.

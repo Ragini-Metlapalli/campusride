@@ -42,13 +42,44 @@ export async function lockStudent(tx: Transaction, studentId: string) {
 export async function lockGroup(tx: Transaction, groupId: string) {
   if (!isGroupId(groupId)) return undefined;
   const [group] = await tx
-    .select({ id: groups.id, ...tripColumns, seats: groups.seats, joining: groups.joining, organiserId: groups.organiserId })
+    .select({
+      id: groups.id,
+      ...tripColumns,
+      status: groups.status,
+      seats: groups.seats,
+      fare: groups.fare,
+      joining: groups.joining,
+      booking: groups.booking,
+      organiserId: groups.organiserId,
+    })
     .from(groups)
     .where(eq(groups.id, groupId))
     .for("no key update");
   // Counted by a query of its own, because only that sees who joined while this action was waiting.
   return group && { ...group, members: await tx.$count(memberships, eq(memberships.groupId, groupId)) };
 }
+
+/** Locks several groups, always in the same order, so that two actions never wait for each other. */
+export async function lockGroups(tx: Transaction, groupIds: string[]) {
+  const locked = new Map<string, LockedGroup>();
+  for (const id of [...new Set(groupIds)].sort()) {
+    const group = await lockGroup(tx, id);
+    if (group) locked.set(id, group);
+  }
+  return locked;
+}
+
+/** Who is in a group, by ID. Whoever joined first comes first. */
+export async function membersOf(tx: Transaction, groupId: string) {
+  const members = await tx
+    .select({ id: memberships.userId })
+    .from(memberships)
+    .where(eq(memberships.groupId, groupId))
+    .orderBy(asc(memberships.id));
+  return members.map(({ id }) => id);
+}
+
+export type LockedGroup = NonNullable<Awaited<ReturnType<typeof lockGroup>>>;
 
 /**
  * Confirms a student in a group. This is the only place that does, whether they join it, create it,
@@ -86,15 +117,19 @@ export async function confirmStudent(
   return withdrawnFrom;
 }
 
-/** Withdraws the requests that a student has waiting for a journey. Returns the IDs of their groups. */
-async function withdrawRequests(tx: Transaction, studentId: string, trip: Trip, now: Date) {
+/** The requests that a student has waiting for a journey. */
+export async function findRequestsForJourney(tx: Transaction, studentId: string, trip: Trip, now: Date) {
   const waiting = await tx
-    .select({ id: requests.id, status: requests.status, ...tripColumns })
+    .select({ id: requests.id, groupId: requests.groupId, status: requests.status, ...tripColumns })
     .from(requests)
     .innerJoin(groups, eq(groups.id, requests.groupId))
     .where(and(eq(requests.userId, studentId), eq(requests.status, "waiting")));
-  const forJourney = waiting.filter((asked) => requestState(asked, now).state === "waiting" && isSameJourney(asked, trip));
+  return waiting.filter((asked) => requestState(asked, now).state === "waiting" && isSameJourney(asked, trip));
+}
 
+/** Withdraws them. Returns the IDs of their groups. */
+async function withdrawRequests(tx: Transaction, studentId: string, trip: Trip, now: Date) {
+  const forJourney = await findRequestsForJourney(tx, studentId, trip, now);
   // The status is checked again, because whoever closes one of those groups at this moment ends its requests too.
   const isWaiting = eq(requests.status, "waiting");
   const withdrawn = await tx
@@ -148,7 +183,7 @@ export async function findGroupsForJourney(database: Database, studentId: string
 }
 
 /** Groups that have departed do not count any more (REQ-8), so the rule of the database has to ignore them too. */
-async function finishDepartedGroups(tx: Transaction, studentId: string, now: Date) {
+export async function finishDepartedGroups(tx: Transaction, studentId: string, now: Date) {
   await tx
     .update(memberships)
     .set({ finished: true })

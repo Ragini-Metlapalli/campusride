@@ -1,0 +1,1 @@
+ALTER TABLE "notifications" ADD COLUMN "booking_reopened" boolean DEFAULT false NOT NULL;

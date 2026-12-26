@@ -39,7 +39,7 @@ startEachTestInTheMorning();
 const { departsAt } = sampleTrip();
 const [priya, rohan, ananya] = [person("Priya"), person("Rohan"), person("Ananya")];
 const aDayLater = (days: number) => ({ minutesLater: days * 24 * 60 });
-const saidNo = { status: 409, message: "The organiser declined your request for this cab. Try another group, or start your own." };
+const saidNo = { status: 409, message: "Your request for this ride was declined, so you can’t send another one." };
 
 test("TEST-29: the organiser sees who asks, and once they say yes, the student has a seat", async () => {
   const id = await createForApproval("Priya");
@@ -75,7 +75,7 @@ test("REQ-20: only the organiser sees who asks to join, not even another member 
 
 test("TEST-30: nobody can join an approval-based group directly", async () => {
   const id = await createForApproval("Priya");
-  const refusal = { status: 409, message: "Send a request first. The organiser decides who joins." };
+  const refusal = { status: 409, message: "You need to send a request to join this ride." };
   await expect(join("Rohan", id)).rejects.toMatchObject(refusal);
   // Not even while the request waits.
   await ask("Rohan", id);
@@ -86,7 +86,7 @@ test("TEST-30: nobody can join an approval-based group directly", async () => {
 test("nobody has to ask an open group, and a group is open if nothing else was chosen", async () => {
   const id = await create("Priya");
   expect((await view("Rohan", id)).joining).toBe("open");
-  await expect(ask("Rohan", id)).rejects.toMatchObject({ status: 409, message: "No request needed. You can join this group right away." });
+  await expect(ask("Rohan", id)).rejects.toMatchObject({ status: 409, message: "No request needed. You can join this ride right away." });
   expect(await requestsOf("Rohan")).toEqual([]);
 });
 
@@ -233,7 +233,7 @@ test("a student who withdraws at the moment of a yes either has the seat or not,
     const { isMember, yourRequest } = await view("Rohan", id);
     outcomes.add(yourRequest!.state);
     expect(isMember).toBe(yourRequest!.state === "approved");
-    const tooLate = { status: 409, message: "Too late to cancel. The organiser has already accepted you." };
+    const tooLate = { status: 409, message: "Too late to cancel. Your request has already been accepted." };
     expect(refused).toMatchObject([isMember ? tooLate : noLongerActive]);
     await expectNoMixUp();
   }
@@ -244,7 +244,7 @@ test("TEST-47: someone in a group for the journey cannot ask another one, and is
   const [yours, other] = [await create("Rohan"), await createForApproval("Priya", { minutesLater: 60 })];
   await expect(ask("Rohan", other)).rejects.toMatchObject({
     status: 409,
-    message: "You already have a ride for this trip.",
+    message: "You already have a ride for this trip. To send a request here, leave your current ride first.",
     more: { yourGroups: [yours] },
   });
   expect(await requestsOf("Rohan")).toEqual([]);
@@ -375,7 +375,7 @@ test("through the API: create an approval-based group, ask, withdraw, ask again,
 
   // TEST-30, straight to the API.
   const joined = await press(joinRoute, id, student);
-  expect([joined.status, await joined.json()]).toEqual([409, { message: "Send a request first. The organiser decides who joins." }]);
+  expect([joined.status, await joined.json()]).toEqual([409, { message: "You need to send a request to join this ride." }]);
 
   for (const [route, headers] of [[askRoute, student], [withdrawRoute, student], [askRoute, student], [askRoute, another]] as const) {
     const response = await press(route, id, headers);

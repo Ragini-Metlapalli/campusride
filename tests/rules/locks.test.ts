@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { noSeatForNow } from "@/messages";
 import { db, type Transaction } from "@/server/db";
 import { groups, memberships, requests, users } from "@/server/db/schema";
@@ -9,19 +9,26 @@ import { demoAccounts } from "../../scripts/demo-accounts";
 import { person } from "../steps/people";
 import {
   approve,
+  cancel,
+  change,
   ask,
+  book,
   atOnce,
   create,
   createForApproval,
   expectNoMixUp,
   full,
   join,
+  leave,
   membersOf,
   noLongerActive,
   reject,
+  remove,
   requestsOf,
   startEachTestInTheMorning,
+  switchTo,
   untilSomeoneWaits,
+  view,
   withdraw,
 } from "./actions";
 import { sampleTrip } from "./sample-trips";
@@ -48,6 +55,18 @@ async function whileHeld(lock: Step, action: () => Promise<unknown>, meanwhile?:
     await meanwhile?.(tx);
   });
   return result;
+}
+
+/** Lets whoever is the organiser at this moment do something with a group. */
+async function byOrganiser(id: string, act: (organiser: string, id: string) => Promise<unknown>) {
+  const [organiser] = await db.select({ name: users.name }).from(users).innerJoin(groups, eq(groups.organiserId, users.id)).where(eq(groups.id, id));
+  return act(organiser!.name.split(" ")[0]!, id);
+}
+
+/** Switches the way the page does: with the rides that the student has at this moment. */
+async function switchToWhatever(name: string, id: string) {
+  const { yourGroups } = await view(name, id);
+  return switchTo(name, id, ...yourGroups.map((ride) => ride.id));
 }
 
 /** Whether nobody holds a lock right now. */
@@ -79,6 +98,20 @@ const actions = {
     const request = await ask("Rohan", id);
     return { id, act: () => approve("Priya", request) };
   },
+  leave: async () => {
+    const id = await create("Priya");
+    await join("Rohan", id);
+    return { id, act: () => leave("Rohan", id) };
+  },
+  remove: async () => {
+    const id = await create("Priya");
+    await join("Rohan", id);
+    return { id, act: () => remove("Priya", id, "Rohan") };
+  },
+  change: async () => {
+    const id = await create("Rohan");
+    return { id, act: () => change("Rohan", id, { seats: 3 }) };
+  },
   reject: async () => {
     const id = await createForApproval("Priya");
     const request = await ask("Rohan", id);
@@ -98,6 +131,17 @@ test.each(Object.entries(actions))("DEC-18: to %s, the group is locked after the
   await whileHeld((tx) => lockGroup(tx, id), act, async () => {
     expect(await isFree((tx) => lockStudent(tx, rohan)), "the student").toBe(false);
   });
+});
+
+test("DEC-18: to switch, the rides are locked in the same order, whichever way round they are named", async () => {
+  const [first, second] = [await create("Priya"), await create("Vikram", { minutesLater: 30 })].sort() as [string, string];
+  await join("Rohan", first);
+  for (const [from, to] of [[first, second], [second, first]] as const) {
+    await whileHeld((tx) => lockGroup(tx, first), () => switchTo("Rohan", to, from), async () => {
+      expect(await isFree((tx) => lockGroup(tx, second)), "the second one").toBe(true);
+    });
+    expect(await membersOf(to)).toContain(rohan);
+  }
 });
 
 test("DEC-18: to create a group, the student is locked", async () => {
@@ -133,6 +177,16 @@ test.each([
   });
   await expect(acting).rejects.toMatchObject(refusal);
   expect(await membersOf(id)).toEqual([person("Priya").id, person("Meera").id]);
+});
+
+test.each([
+  ["leave", (id: string) => leave("Rohan", id)],
+  ["start booking", (id: string) => book("Priya", id, "booking")],
+] as const)("DEC-18: to %s, the clock is read only after waiting", async (_, act) => {
+  const id = await create("Priya");
+  await join("Rohan", id);
+  const acting = whileHeld((tx) => lockGroup(tx, id), () => act(id), async () => void vi.setSystemTime(sampleTrip().departsAt));
+  await expect(acting).rejects.toMatchObject({ status: 409, message: "This ride has already left." });
 });
 
 test("DEC-18: an action does not wait for the people it tells, so two actions cannot end up waiting for each other", async () => {
@@ -176,6 +230,17 @@ test("DEC-18: whatever ten students do at the same moment, nothing gets mixed up
         () => ask(any(names), any(ids)),
         () => ask(any(names), any(ids)),
         () => withdraw(any(names), any(ids)),
+        () => leave(any(names), any(ids)),
+        () => leave(any(names), any(ids)),
+        ...ids.flatMap((id) => [
+          () => byOrganiser(id, (organiser) => remove(organiser, id, any(names))),
+          () => byOrganiser(id, (organiser) => change(organiser, id, { seats: any([2, 3, 4]), fare: any([null, 900]) })),
+          () => byOrganiser(id, (organiser) => change(organiser, id, { departure: sampleTrip(at(any([0, 6, 12, 18, 24]))).departsAt })),
+        ]),
+        () => byOrganiser(any(ids), (organiser, id) => cancel(organiser, id)),
+        ...ids.map((id) => () => switchToWhatever(any(names), id)),
+        () => byOrganiser(any(ids), (organiser, id) => book(organiser, id, any(["not_booked", "booking", "booked"]))),
+        () => byOrganiser(any(ids), (organiser, id) => book(organiser, id, "not_booked")),
         () => create(any(names), { ...at(any([0, 8, 16, 24])), requestsToWithdraw: any([0, 5]) }),
         () => any(answers)?.(),
         () => any(answers)?.(),

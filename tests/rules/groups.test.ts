@@ -112,7 +112,7 @@ test("TEST-98: one student can start ten groups in a day, also when many request
   const { done, refused } = await atOnce(Array.from({ length: 14 }, (_, day) => () => start("Rohan", day)));
   expect(done).toHaveLength(10);
   expect(refused).toHaveLength(4);
-  const limit = { status: 429, message: "You’ve reached the limit of 10 new groups a day. Join one, or try again tomorrow." };
+  const limit = { status: 429, message: "You can create up to 10 rides a day. Join one, or try again tomorrow." };
   for (const reason of refused) expect(reason).toMatchObject(limit);
   expect(await db.$count(groups)).toBe(10);
 
@@ -128,9 +128,9 @@ test("TEST-66: from its closing time on, nobody can join a group", async () => {
   vi.setSystemTime(sampleTrip().departsAt.getTime() - hour - 1);
   await join("Rohan", id);
   vi.setSystemTime(sampleTrip().departsAt.getTime() - hour);
-  await expect(join("Ananya", id)).rejects.toMatchObject({ status: 409, message: "This group just closed." });
+  await expect(join("Ananya", id)).rejects.toMatchObject({ status: 409, message: "Too late to join. This ride leaves in less than an hour." });
   vi.setSystemTime(sampleTrip().departsAt);
-  await expect(join("Ananya", id)).rejects.toMatchObject({ status: 409, message: "This cab just left." });
+  await expect(join("Ananya", id)).rejects.toMatchObject({ status: 409, message: "This ride just left." });
   expect(await membersOf(id)).toHaveLength(2);
 });
 
@@ -265,10 +265,13 @@ test("TEST-37: through the API, a member can neither join nor create another gro
   const { id } = await created.json();
   const other = await create("Priya", { minutesLater: 30 });
 
-  for (const response of [await sendJoin(other, headers), await send(form(sampleTrip({ minutesLater: 60 })), headers)]) {
-    expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ message: "You already have a ride for this trip.", yourGroups: [id] });
-  }
+  const [joined, started] = [await sendJoin(other, headers), await send(form(sampleTrip({ minutesLater: 60 })), headers)];
+  expect([joined.status, await joined.json()]).toEqual([409, { message: "You already have a ride for this trip.", yourGroups: [id] }]);
+  // The form can ask whether they want to give it up, and nothing happens before they say yes.
+  expect([started.status, await started.json()]).toEqual([
+    409,
+    { message: expect.stringContaining("You already have a ride for this trip. Your current ride"), yourGroups: [id], leaving: [{ id, seen: { booking: "not_booked", outcome: "cancel" } }] },
+  ]);
   expect(await db.$count(groups)).toBe(2);
   expect(await db.$count(memberships)).toBe(2);
 });

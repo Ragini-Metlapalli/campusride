@@ -29,6 +29,34 @@
       "when": 1798264423767,
       "tag": "0003_requests_and_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798301153286,
+      "tag": "0004_leaving_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798302039043,
+      "tag": "0005_managing_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798302360041,
+      "tag": "0006_booking",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798304957452,
+      "tag": "0007_handover_booking",
+      "breakpoints": true
     }
   ]
 }

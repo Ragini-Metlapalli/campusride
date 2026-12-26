@@ -11,24 +11,27 @@ import { groups, memberships, notifications, requests } from "@/server/db/schema
 import { findAskedGroups, findTrips } from "@/server/groups";
 import { changeMembers, confirmStudent, notify } from "@/server/memberships";
 import { countUnread, findNotifications, markAsRead } from "@/server/notifications";
-import { demoAccounts } from "../../scripts/demo-accounts";
 import { person } from "../steps/people";
-import { approve, ask, create, createForApproval, join, reject, startEachTestInTheMorning, view, withdraw } from "./actions";
+import {
+  approve,
+  ask,
+  create,
+  createForApproval,
+  join,
+  news,
+  reject,
+  startEachTestInTheMorning,
+  view,
+  withdraw,
+} from "./actions";
 import { request, signedIn } from "./requests";
 import { sampleTrip, withSpaces } from "./sample-trips";
 
 startEachTestInTheMorning();
 
 const { departsAt } = sampleTrip();
-const firstName = (id: string | null) => demoAccounts.find((account) => account.id === id)?.name.split(" ")[0] ?? "";
 const listOf = (name: string) => findNotifications(person(name).id, new Date());
 const unreadOf = (name: string) => countUnread(person(name).id);
-
-/** Who was told what since the last time, for example "Priya: asked Rohan". */
-async function news() {
-  const told = await db.delete(notifications).returning();
-  return told.map(({ userId, kind, personId }) => `${firstName(userId)}: ${kind} ${firstName(personId)}`.trim()).sort();
-}
 
 test("TEST-75: exactly the people in the table of REQ-17 are told, one time each", async () => {
   const open = await create("Priya");
@@ -77,9 +80,9 @@ test("TEST-75: only the student learns which of their requests were withdrawn", 
   const [asked, open] = [await createForApproval("Ananya"), await create("Priya")];
   await ask("Rohan", asked);
   await join("Rohan", open);
-  expect((await listOf("Rohan"))[0]!.text).toContain("we cancelled your request to Ananya Rao");
+  expect((await listOf("Rohan"))[0]!.text).toContain("You have a seat now, so your request to Ananya Rao was cancelled.");
   const [others] = await listOf("Priya");
-  expect(others).toMatchObject({ title: "Rohan Mehta joined your cab" });
+  expect(others).toMatchObject({ title: "Rohan Mehta joined your ride" });
   expect(JSON.stringify(await listOf("Priya"))).not.toContain("Ananya");
   expect(await db.select({ from: notifications.withdrawnFrom }).from(notifications).where(eq(notifications.kind, "new_member"))).toEqual([{ from: [] }]);
 });
@@ -183,9 +186,9 @@ test("notifications come newest first, and each leads to its group", async () =>
   await reject("Priya", await ask("Meera", id));
   await approve("Priya", await ask("Rohan", id));
   expect(await listOf("Priya")).toMatchObject([
-    { kind: "asked", title: "Rohan Mehta wants to join your cab", groupId: id, isRead: false, createdAt: expect.any(Date) },
-    { kind: "asked", title: "Meera Iyer wants to join your cab", groupId: id },
-    { kind: "created", title: "Your group is ready", groupId: id },
+    { kind: "asked", title: "Rohan Mehta asked to join your ride", groupId: id, isRead: false, createdAt: expect.any(Date) },
+    { kind: "asked", title: "Meera Iyer asked to join your ride", groupId: id },
+    { kind: "created", title: "You created a ride", groupId: id },
   ]);
   expect(await listOf("Rohan")).toMatchObject([{ kind: "approved", title: "Priya Nair accepted your request. You’re in!" }]);
   expect(await listOf("Meera")).toMatchObject([{ kind: "rejected", title: "Priya Nair declined your request" }]);
@@ -237,8 +240,8 @@ test("someone who asks, takes it back, and asks again rings the bell of the orga
     await ask("Priya", id);
   }
   expect((await asked()).map(({ title, isRead }) => [title, isRead])).toEqual([
-    ["Priya Nair wants to join your cab", false],
-    ["Meera Iyer wants to join your cab", false],
+    ["Priya Nair asked to join your ride", false],
+    ["Meera Iyer asked to join your ride", false],
   ]);
 });
 
@@ -254,30 +257,80 @@ test("the bell gets the number for its own user, and nobody gets one while signe
   expect(await unread()).toEqual([401, { message: signedOut }]);
 });
 
-test("a notification says who, which cab, and what to do next", () => {
-  const say = (kind: (typeof notificationKinds)[number], withdrawnFrom: string[] = [], group = sampleTrip(), now = departsAt.getTime() - 3 * day) => {
+test("a notification says who, which ride, and what to do next", () => {
+  type Kind = (typeof notificationKinds)[number];
+  const say = (kind: Kind, withdrawnFrom: string[] = [], group = sampleTrip(), now = departsAt.getTime() - 3 * day, changes = {}) => {
     const person = kind === "created" || kind === "joined" ? null : "Karthik Reddy";
-    const { title, text } = wordsFor({ kind, person, group, withdrawnFrom }, new Date(now));
+    const about = { kind, person, bookingReopened: false, isIn: true, isOrganiser: kind === "took_over", group: { ...group, seats: 4, fare: 1400, booking: "booking" as const }, withdrawnFrom, ...changes };
+    const { title, text } = wordsFor(about, new Date(now));
     return withSpaces(`${title} / ${text}`);
   };
-  const cab = "Cab to Kempegowda International Airport, Fri 15 Jan, 11:45 pm.";
+  const ride = "Ride to Kempegowda International Airport, Fri 15 Jan, 11:45 pm.";
   expect(notificationKinds.map((kind) => say(kind))).toEqual([
-    `Karthik Reddy wants to join your cab / ${cab}`,
-    `Your group is ready / ${cab}`,
-    `You’re in! / ${cab}`,
-    `Karthik Reddy accepted your request. You’re in! / ${cab}`,
-    `Karthik Reddy declined your request / ${cab} Try another group, or start your own.`,
-    `Karthik Reddy joined your cab / ${cab}`,
+    `Karthik Reddy asked to join your ride / ${ride}`,
+    `You created a ride / ${ride}`,
+    `You’re in! / ${ride}`,
+    `Karthik Reddy accepted your request. You’re in! / ${ride}`,
+    `Karthik Reddy declined your request / ${ride} Try another ride, or create your own.`,
+    `Karthik Reddy joined your ride / ${ride}`,
+    `Karthik Reddy is no longer in your ride / ${ride}`,
+    `Karthik Reddy left, and you manage this ride now / ${ride}`,
+    `Someone left, and Karthik Reddy took over this ride / ${ride}`,
+    `Karthik Reddy cancelled this ride / ${ride} Try another ride, or create your own.`,
+    `Karthik Reddy removed you from this ride / ${ride} Try another ride, or create your own.`,
+    `Karthik Reddy changed the seats or the fare / ${ride} It now has 4 seats, and the total fare is about ₹1,400.`,
+    `Karthik Reddy started booking the ride / ${ride}`,
+    `Karthik Reddy marked the ride as booked / ${ride}`,
+    `Karthik Reddy marked the ride as not booked / ${ride}`,
+    `Booking has started, so your request was closed / ${ride} Try another ride, or create your own.`,
   ]);
-  const cancelled = (...from: string[]) => say("joined", from).replace(`You’re in! / ${cab} `, "");
-  expect(cancelled("Divya Shetty")).toBe("You have a seat now, so we cancelled your request to Divya Shetty.");
-  expect(cancelled("Divya Shetty", "Farhan Ali")).toBe("You have a seat now, so we cancelled your requests to Divya Shetty and Farhan Ali.");
+  const cancelled = (...from: string[]) => say("joined", from).replace(`You’re in! / ${ride} `, "");
+  expect(cancelled("Divya Shetty")).toBe("You have a seat now, so your request to Divya Shetty was cancelled.");
+  expect(cancelled("Divya Shetty", "Farhan Ali")).toBe("You have a seat now, so your requests to Divya Shetty and Farhan Ali were cancelled.");
   // Two groups of one organiser.
-  expect(cancelled("Divya Shetty", "Divya Shetty")).toBe("You have a seat now, so we cancelled your requests to Divya Shetty.");
+  expect(cancelled("Divya Shetty", "Divya Shetty")).toBe("You have a seat now, so your requests to Divya Shetty were cancelled.");
+  expect(say("joined", ["Divya Shetty"], undefined, undefined, { isIn: false })).toContain("When you got this seat, your request to Divya Shetty was cancelled.");
+
+  // Without a name, because the reader may not see it any more (REQ-20), it only says what happened.
+  const unnamed = (kind: Kind) => say(kind, [], undefined, undefined, { person: null, isIn: false, isOrganiser: false }).split(" / ")[0];
+  expect(notificationKinds.map(unnamed)).toEqual([
+    "Someone asked to join your ride",
+    "You created a ride",
+    "You joined this ride",
+    "Your request was accepted",
+    "Your request was declined",
+    "Someone joined your ride",
+    "Someone is no longer in your ride",
+    "Someone left, and you took over this ride",
+    "Someone left, and someone else took over this ride",
+    "This ride was cancelled",
+    "You were removed from this ride",
+    "The seats or the fare changed",
+    "Booking has started",
+    "This ride was marked as booked",
+    "This ride was marked as not booked",
+    "Booking has started, so your request was closed",
+  ]);
+
+  // Whoever takes over a ride that was booked has to check that, as long as it is still ahead of them.
+  const reopened = (kind: Kind, changes: object = {}, now?: number) => say(kind, [], undefined, now, { bookingReopened: true, ...changes });
+  expect(reopened("took_over")).toMatch(/It was already booked\. Check that the booking is still valid, then update the booking status\.$/);
+  expect(reopened("organiser_left")).toMatch(/It was already booked, and the booking has to be confirmed again\.$/);
+  expect(reopened("took_over", { isIn: false, isOrganiser: false })).not.toContain("booked");
+  // Someone who took it over, left, and is back as an ordinary member has nothing to check any more.
+  expect(reopened("took_over", { isOrganiser: false })).toMatch(/^Karthik Reddy left, and you took over this ride .+ the booking has to be confirmed again\.$/);
+  expect(reopened("took_over", {}, departsAt.getTime())).not.toContain("booked");
+  expect(reopened("took_over", { group: { ...sampleTrip(), seats: 4, fare: 1400, booking: "booked" } })).not.toContain("It was already booked");
+
+  // Someone who is not in the ride any more does not need the new seats, and after it has left, no other ride either.
+  const later = (kind: Kind, now?: number) => say(kind, [], undefined, now, { isIn: false });
+  expect(later("changed")).not.toContain("seats,");
+  expect(later("cancelled")).toContain("Try another ride");
+  expect(later("cancelled", departsAt.getTime())).not.toContain("Try another ride");
 
   // The words fit the day on which someone reads them, and nobody gets the night wrong.
   const early = sampleTrip({ minutesLater: 45 });
-  const saidOn = (now: number) => say("created", [], early, now).replace("Your group is ready / Cab to Kempegowda International Airport, ", "");
+  const saidOn = (now: number) => say("created", [], early, now).replace("You created a ride / Ride to Kempegowda International Airport, ", "");
   const leaves = early.departsAt.getTime();
   expect(saidOn(leaves - 3 * day)).toBe("Sat 16 Jan, 12:30 am. That’s late on Friday night.");
   expect(saidOn(leaves - 2 * hour)).toBe("tomorrow, Sat 16 Jan, 12:30 am. That’s late on Friday night.");

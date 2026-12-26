@@ -338,6 +338,7 @@ function Requests({ group: { requests, joining, isFull, isAccepting } }: { group
 /** What became of a request, for the organiser. Someone who took it back does not have to say why (REQ-20). */
 const outcomes = {
   approved: "Accepted",
+  gone: "No longer in the ride",
   rejected: "Declined",
   expired: "Expired",
   withdrawn: "Cancelled",

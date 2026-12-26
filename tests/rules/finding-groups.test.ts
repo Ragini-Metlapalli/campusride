@@ -95,8 +95,8 @@ test("TEST-12: a member sees the names at once, and the numbers from the closing
   const people = async (hoursAfterDeparture: number) =>
     (await view("Meera", id, new Date(wanted.departsAt.getTime() + hoursAfterDeparture * hour)))!.people;
   const hidden = [
-    { name: "Priya Nair", isYou: false, isOrganiser: true, phone: null },
-    { name: "Meera Iyer", isYou: true, isOrganiser: false, phone: null },
+    { seatId: expect.any(Number), studentId: null, name: "Priya Nair", isYou: false, isOrganiser: true, phone: null },
+    { seatId: expect.any(Number), studentId: null, name: "Meera Iyer", isYou: true, isOrganiser: false, phone: null },
   ];
   const shown = [person("Priya"), person("Meera")].map(({ phone }, index) => ({ ...hidden[index], phone }));
   expect(await people(-1.1)).toEqual(hidden);
@@ -164,5 +164,5 @@ test("TEST-67 and TEST-77: My trips lists upcoming groups, soonest first, and th
   // In a departed group, everything stays as it was.
   vi.setSystemTime(wanted.departsAt.getTime() + hour);
   expect(await view("Rohan", first)).toMatchObject({ isMember: true, members: 2, fare: 1200, hasDeparted: true });
-  expect(await findTrips(person("Karthik").id, morning)).toEqual({ upcoming: [], past: [] });
+  expect(await findTrips(person("Karthik").id, morning)).toEqual({ upcoming: [], past: [], ended: [] });
 });

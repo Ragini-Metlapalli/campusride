@@ -1,9 +1,9 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { noSeatForNow } from "@/messages";
 import { groupState } from "@/rules/groups";
 import { isRequestId, requestState } from "@/rules/requests";
 import { db, type Database, type Transaction } from "./db";
-import { notifications, requests, users } from "./db/schema";
+import { memberships, notifications, requests, users } from "./db/schema";
 import { changeMembers, confirmStudent, findGroupsForJourney, lockGroup, lockStudent, notify } from "./memberships";
 import { Refusal } from "./refusal";
 
@@ -28,21 +28,30 @@ export function withdrawRequest(studentId: string, groupId: string) {
     const last = group && (await findRequest(tx, studentId, groupId));
     const notWaiting = "This request is already closed, so there’s nothing to cancel.";
     if (!last) throw new Refusal(409, notWaiting);
-    if (last.status === "approved") throw new Refusal(409, "Too late to cancel. The organiser has already accepted you.");
+    // Whoever was accepted and is not in any more has nothing to cancel either.
+    const isIn = and(eq(memberships.groupId, groupId), eq(memberships.userId, studentId));
+    if (last.status === "approved" && (await tx.$count(memberships, isIn)) > 0) {
+      throw new Refusal(409, "Too late to cancel. Your request has already been accepted.");
+    }
     refuseUnlessWaiting({ ...last, departsAt: group.departsAt }, new Date(), notWaiting);
     await endRequest(tx, last.id, "withdrawn");
   });
 }
 
 /** What an organiser reads if a request has ended. It does not say why, because that is up to the student (REQ-20). */
-const notWaitingAnyMore = "This request was cancelled. Maybe they found another ride.";
+const notWaitingAnyMore = "This request was cancelled.";
+
+/** The organiser has ended it by booking or by cancelling the group, for example on another device. */
+const closedAlready = "This request is closed. New people can’t join this ride any more.";
 
 /** Gives the student who asked a seat, if the request still waits and the group has room. Only for the organiser. */
 export function approveRequest(organiserId: string, requestId: string) {
   return changeMembers(async (tx) => {
     const { id, studentId, group, now, isAnswered } = await lockRequest(tx, organiserId, requestId, "approved");
     if (isAnswered) return;
-    if (groupState(group, now).isFull) throw new Refusal(409, noSeatForNow);
+    const { isFull, isAccepting } = groupState(group, now);
+    if (isFull) throw new Refusal(409, noSeatForNow);
+    if (!isAccepting) throw new Refusal(409, closedAlready);
     // Being confirmed elsewhere ends a request, so this does not happen. If it ever does, the organiser
     // must not learn about the other group, which confirmStudent would name.
     const isRidingElsewhere = (await findGroupsForJourney(tx, studentId, group, now)).length > 0;
@@ -79,7 +88,7 @@ async function lockRequest(tx: Transaction, organiserId: string, requestId: stri
   const group = asked && (await lockGroup(tx, asked.groupId));
   // For everyone but the organiser, it is as if there were no such request (REQ-20).
   if (!asked || group?.organiserId !== organiserId) {
-    throw new Refusal(404, "We couldn’t find this request. Reload the page to see who’s waiting.");
+    throw new Refusal(404, "We couldn’t find this request. Reload the page to see what’s new.");
   }
   const now = new Date();
   const { id, status } = (await findRequest(tx, asked.studentId, asked.groupId))!;
@@ -87,6 +96,7 @@ async function lockRequest(tx: Transaction, organiserId: string, requestId: stri
   if (!isAnswered) {
     if (status === "approved") throw new Refusal(409, "You’ve already accepted this request.");
     if (status === "rejected") throw new Refusal(409, "You’ve already declined this request.");
+    if (status === "closed") throw new Refusal(409, closedAlready);
     refuseUnlessWaiting({ status, departsAt: group.departsAt }, now, notWaitingAnyMore);
   }
   return { id, studentId: asked.studentId, group, now, isAnswered };
@@ -117,19 +127,21 @@ export async function findRequest(database: Database, studentId: string, groupId
  * Who has asked to join a group, and what became of it. It is only for its organiser (REQ-20). Nobody
  * leaves this list or changes places in it. Otherwise the buttons of the next student could end up under
  * the finger of an organiser who presses twice. The email address is there only for as long as the
- * organiser can still say yes.
+ * organiser can still say yes. "gone" is someone who was accepted and is not in the group any more. The
+ * organiser is not in the list, although they may have asked before they took over.
  */
-export async function findRequestsFor(group: { id: string; departsAt: Date }, now: Date) {
+export async function findRequestsFor(group: { id: string; departsAt: Date }, organiserId: string, now: Date) {
   const all = await db
-    .select({ id: requests.id, studentId: requests.userId, status: requests.status, name: users.name, email: users.email })
+    .select({ id: requests.id, studentId: requests.userId, status: requests.status, name: users.name, email: users.email, seat: memberships.id })
     .from(requests)
     .innerJoin(users, eq(users.id, requests.userId))
-    .where(eq(requests.groupId, group.id))
+    .leftJoin(memberships, and(eq(memberships.groupId, requests.groupId), eq(memberships.userId, requests.userId)))
+    .where(and(eq(requests.groupId, group.id), ne(requests.userId, organiserId)))
     .orderBy(asc(requests.id));
   // Someone can ask more than once. The last request counts, in the place of the first one.
   const lastOfEach = new Map(all.map((request) => [request.studentId, request]));
-  return [...lastOfEach.values()].map(({ id, status, name, email }) => {
+  return [...lastOfEach.values()].map(({ id, status, name, email, seat }) => {
     const { state } = requestState({ status, departsAt: group.departsAt }, now);
-    return { id, state, name, email: state === "waiting" ? email : null };
+    return { id, state: state === "approved" && seat === null ? ("gone" as const) : state, name, email: state === "waiting" ? email : null };
   });
 }

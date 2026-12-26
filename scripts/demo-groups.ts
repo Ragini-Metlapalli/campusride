@@ -1,13 +1,14 @@
 import { findCommonPlaces } from "@/rules/common-places";
 import { day, fromIndianTime, toIndianTime } from "@/rules/time";
 import { campusCentre } from "@/rules/trip-address";
+import type { BookingStatus } from "@/rules/groups";
 import type { NewGroup } from "@/server/groups";
 
 /**
  * The people are the short names of dummy accounts. The first one is the organiser. Those who are
  * "asking" want to join an approval-based group, and still wait for an answer.
  */
-type DemoGroup = NewGroup & { id: string; people: string[]; asking?: string[] };
+type DemoGroup = NewGroup & { id: string; people: string[]; asking?: string[]; booking?: BookingStatus };
 
 /** Those who take turns with the cabs further ahead. */
 const regulars = ["arjun", "vikram", "meera", "karthik", "nikhil", "divya", "sneha", "farhan"];
@@ -38,7 +39,7 @@ export function demoGroups(now: Date): DemoGroup[] {
     // The night after that: one group with a single seat left, and another one for whoever is too late.
     { id: "demo-airport-last-seat", people: ["vikram", "sneha", "nikhil"], ...toAirport, departsAt: at(2, "22:30"), seats: 4, fare: 1500 },
     { id: "demo-airport-second-night", people: ["farhan"], ...toAirport, departsAt: at(2, "21:15"), seats: 4, fare: 1400 },
-    // Full, so its members see each other's phone numbers.
+    // Full and booked, so its members see each other's phone numbers, and only have to be on time.
     {
       id: "demo-yesvantpur-full",
       people: ["meera", "farhan", "nikhil", "sneha"],
@@ -47,6 +48,7 @@ export function demoGroups(now: Date): DemoGroup[] {
       departsAt: at(1, "07:30"),
       seats: 4,
       fare: 900,
+      booking: "booked",
     },
     // The evening of the day after tomorrow, to the station and the bus station next to it. The organisers
     // decide who joins. A search for 6 pm finds all three, so that a student can ask them all.

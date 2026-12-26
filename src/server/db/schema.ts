@@ -15,7 +15,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { joiningTypes } from "@/rules/groups";
+import { bookingStatuses, groupStatuses, joiningTypes, waysOut } from "@/rules/groups";
 import { notificationKinds } from "@/rules/notifications";
 import { requestStatuses } from "@/rules/requests";
 import { directions } from "@/rules/trips";
@@ -99,17 +99,27 @@ export const verifications = pgTable(
 
 /*
  * Groups, and who is in them. Whether a group is full, closed, or finished is not saved here. It is
- * worked out from its members and its departure whenever it is needed (DEC-20).
+ * worked out from its members and its departure whenever it is needed (DEC-20). What the organiser decides is saved: that it was cancelled,
+ * and how far the booking is.
  */
 
 export const tripDirection = pgEnum("trip_direction", directions);
 export const joiningType = pgEnum("joining_type", joiningTypes);
+export const groupStatus = pgEnum("group_status", groupStatuses);
+export const bookingStatus = pgEnum("booking_status", bookingStatuses);
+export const wayOut = pgEnum("way_out", waysOut);
 
 export const groups = pgTable(
   "groups",
   {
     id: text("id").primaryKey(),
+    status: groupStatus("status").notNull().default("active"),
+    /** Whoever started the group, or the member who has taken over since (DEC-6). */
     organiserId: text("organiser_id")
+      .notNull()
+      .references(() => users.id),
+    /** It never changes, so that a successor does not get closer to their own limit of new groups (REQ-5). */
+    startedBy: text("started_by")
       .notNull()
       .references(() => users.id),
     direction: tripDirection("direction").notNull(),
@@ -123,9 +133,10 @@ export const groups = pgTable(
     departsAt: timestamp("departs_at", { withTimezone: true }).notNull(),
     /** Including the organiser's. */
     seats: smallint("seats").notNull(),
-    /** What the organiser expects the whole cab to cost, in rupees. */
+    /** What the organiser expects the whole ride to cost, in rupees. */
     fare: integer("fare"),
     joining: joiningType("joining").notNull().default("open"),
+    booking: bookingStatus("booking").notNull().default("not_booked"),
     createdAt,
   },
   (table) => [index("groups_departs_at_idx").on(table.departsAt)],
@@ -159,6 +170,26 @@ export const memberships = pgTable(
     unique("one_membership_per_group").on(table.groupId, table.userId),
     index("memberships_user_id_idx").on(table.userId),
   ],
+);
+
+/**
+ * One row each time a seat was given up or taken away before departure. The seat itself is deleted from
+ * "memberships", so everything that counts or lists members only finds those who are in the group now.
+ */
+export const formerMembers = pgTable(
+  "former_members",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    how: wayOut("how").notNull(),
+    createdAt,
+  },
+  (table) => [index("former_members_group_id_idx").on(table.groupId), index("former_members_user_id_idx").on(table.userId)],
 );
 
 export const requestStatus = pgEnum("request_status", requestStatuses);
@@ -208,10 +239,12 @@ export const notifications = pgTable(
       .notNull()
       .references(() => groups.id, { onDelete: "cascade" }),
     kind: notificationKind("kind").notNull(),
-    /** Who asked or joined, or the organiser who said yes or no. Empty if it is only about the reader. */
+    /** Who it is about, or who did it. See wordsFor. Empty if it is only about the reader. */
     personId: text("person_id").references(() => users.id),
     /** The IDs of the other groups that the reader had asked, if those requests ended with it (REQ-8). */
     withdrawnFrom: text("withdrawn_from").array().notNull().default([]),
+    /** With a new organiser: whether the ride was booked, and the booking has to be confirmed again (REQ-10). */
+    bookingReopened: boolean("booking_reopened").notNull().default(false),
     isRead: boolean("is_read").notNull().default(false),
     createdAt,
   },
