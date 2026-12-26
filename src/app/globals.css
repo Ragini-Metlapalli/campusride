@@ -11,9 +11,22 @@
   --color-cab: #ffc629;
   --color-cab-dark: #f0b400;
   --color-danger: #a3231b;
+
+  /* For what should only appear if it lasts. */
+  --animate-late: late 1s step-end;
+  @keyframes late {
+    from {
+      visibility: hidden;
+    }
+  }
 }
 
 @layer base {
+  /* Whatever gets the focus must be in full view: at the top with its label, and on a phone not under the navigation. */
+  html {
+    scroll-padding-block: 4rem 5rem;
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;

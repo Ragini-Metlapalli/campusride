@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { buttonStyles } from "@/components/button-styles";
-import { PageMessage } from "@/components/page-message";
+import { NotFoundMessage } from "@/components/not-found-message";
 import { SignedInFrame } from "@/components/signed-in-frame";
-import { HOME_PATH } from "@/rules/paths";
 
 export const metadata: Metadata = { title: "Page not found" };
 
@@ -11,16 +8,7 @@ export const metadata: Metadata = { title: "Page not found" };
 export default function NotFound() {
   return (
     <SignedInFrame>
-      <PageMessage
-        title="Page not found"
-        action={
-          <Link href={HOME_PATH} className={buttonStyles.primary}>
-            Go to your profile
-          </Link>
-        }
-      >
-        Sorry, we couldn’t find that page. The link may be out of date.
-      </PageMessage>
+      <NotFoundMessage />
     </SignedInFrame>
   );
 }

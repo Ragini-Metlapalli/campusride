@@ -4,6 +4,7 @@ import { person } from "../steps/people";
 import { signIn, signOut } from "../steps/sign-in";
 
 const priya = person("Priya");
+const home = { name: "Where are you going?" };
 const profile = { name: "Your profile" };
 
 test("TEST-1: still signed in after closing the browser, until signing out", async ({ baseURL }, testInfo) => {
@@ -16,12 +17,14 @@ test("TEST-1: still signed in after closing the browser, until signing out", asy
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
   await signIn(page, priya);
-  await expect(page.getByRole("heading", profile)).toBeVisible();
+  await expect(page.getByRole("heading", home)).toBeVisible();
   await browser.close();
 
   browser = await openBrowser();
   page = browser.pages()[0]!;
   await page.goto("/");
+  await expect(page.getByRole("heading", home)).toBeVisible();
+  await page.getByRole("link", { name: "Profile" }).click();
   await expect(page.getByRole("heading", profile)).toBeVisible();
   await expect(page.getByText(priya.email)).toBeVisible();
 
@@ -83,12 +86,12 @@ test("TEST-3: the API refuses signed-out users", async ({ request }) => {
 test("a link to the sign-in page cannot lead on to another website", async ({ page }) => {
   await page.goto("/sign-in?next=//evil.example/profile");
   await signIn(page, priya);
-  await expect(page.getByRole("heading", profile)).toBeVisible();
-  await expect(page).toHaveURL("/profile");
+  await expect(page.getByRole("heading", home)).toBeVisible();
+  await expect(page).toHaveURL("/search");
 });
 
 test("signing out in one tab also ends it in the others, and Back shows nothing private", async ({ context, page }) => {
-  await page.goto("/sign-in");
+  await page.goto("/sign-in?next=/profile");
   await signIn(page, priya);
   await expect(page.getByRole("heading", profile)).toBeVisible();
   const otherTab = await context.newPage();
@@ -113,11 +116,17 @@ test("without a connection, the form and the sign-out button say what to do", as
 
   await context.setOffline(false);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", profile)).toBeVisible();
+  await expect(page.getByRole("heading", home)).toBeVisible();
 
   await context.setOffline(true);
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByText("We couldn’t sign you out. Check your connection and try again.")).toBeVisible();
+  const message = page.getByText("We couldn’t sign you out. Check your connection and try again.");
+  await expect(message).toBeVisible();
+  // On a phone, there is no room for it in the header.
+  await page.setViewportSize({ width: 360, height: 740 });
+  const [header, box] = [(await page.getByRole("banner").boundingBox())!, (await message.boundingBox())!];
+  expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+  expect(box.x).toBeGreaterThanOrEqual(0);
   await context.setOffline(false);
   await signOut(page);
 });

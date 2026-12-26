@@ -21,7 +21,7 @@ export function groupPath(id: string) {
 }
 
 /** Where people arrive after signing in. */
-export const HOME_PATH = PROFILE_PATH;
+export const HOME_PATH = SEARCH_PATH;
 
 /** The address of the sign-in or sign-up page that leads on to the page someone wanted. */
 export function withNext(path: typeof SIGN_IN_PATH | typeof SIGN_UP_PATH, wantedPath: string): string {

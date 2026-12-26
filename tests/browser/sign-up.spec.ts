@@ -8,6 +8,8 @@ test("TEST-96: a student signs up, signs out, and signs in again", async ({ page
   await page.goto("/");
   await page.getByRole("link", { name: "Sign up" }).click();
   await signUp(page, kiran);
+  await expect(page.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
+  await page.getByRole("link", { name: "Profile" }).click();
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
   await expect(page.getByText(kiran.name)).toBeVisible();
   await expect(page.getByText(kiran.email)).toBeVisible();
@@ -16,6 +18,7 @@ test("TEST-96: a student signs up, signs out, and signs in again", async ({ page
   await signOut(page);
   await page.getByRole("link", { name: "Sign in" }).click();
   await signIn(page, kiran);
+  await page.getByRole("link", { name: "Profile" }).click();
   await expect(page.getByText(kiran.name)).toBeVisible();
 });
 

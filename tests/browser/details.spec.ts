@@ -1,0 +1,228 @@
+import { expect, test, type Page } from "@playwright/test";
+import { findCommonPlaces } from "@/rules/common-places";
+import { groupPath, NEW_GROUP_PATH, SEARCH_PATH } from "@/rules/paths";
+import { distanceKm } from "@/rules/places";
+import { day, hour, minute, toIndianTime } from "@/rules/time";
+import { withTrip } from "@/rules/trip-address";
+import { createGroup, joinGroup } from "@/server/groups";
+import { memberOf, openResults, resetGroups, tripAt, tripTomorrow } from "../steps/groups";
+import { person, savedSession } from "../steps/people";
+import {
+  answerSearches,
+  chosenPlace,
+  choosePlace,
+  clickMap,
+  dragPin,
+  holdForms,
+  pinOf,
+  placeField,
+  showEmptyMap,
+} from "../steps/places";
+
+/*
+ * Small things that people would notice at once, and that no other test looks at. A reviewer found these
+ * gaps by making mistakes in the code on purpose. Each test here fails with one of those mistakes.
+ */
+
+test.use({ storageState: savedSession("Priya") });
+test.beforeEach(async ({ page }) => {
+  await resetGroups();
+  await showEmptyMap(page);
+  await answerSearches(page, () => []);
+});
+
+const airport = findCommonPlaces("airport")[0]!;
+const lateCab = groupPath("demo-airport-after-midnight");
+const newGroup = withTrip(NEW_GROUP_PATH, tripTomorrow());
+
+/** The search form, ready to be used. */
+async function openForm(page: Page) {
+  await page.goto(SEARCH_PATH);
+  await expect(page.getByRole("button", { name: "Find groups" })).toBeEnabled();
+}
+
+test("the map of a group shows its pickup point, and not the other end of the trip", async ({ page }) => {
+  const sent = await (await page.goto(groupPath("demo-airport-evening")))!.text();
+  expect(sent).toContain(String.raw`\"pin\":{\"latitude\":12.8447,\"longitude\":77.6602}`);
+});
+
+test("the form for a new group asks where to meet, or where the cab stops", async ({ page }) => {
+  for (const [direction, label] of [
+    ["from_campus", "Where do you meet?"],
+    ["to_campus", "Where does the cab stop?"],
+  ] as const) {
+    await page.goto(withTrip(NEW_GROUP_PATH, tripTomorrow({ direction })));
+    await expect(page.getByRole("group", { name: label })).toBeVisible();
+  }
+});
+
+test("the fields stand in the order of the trip", async ({ page }) => {
+  await openForm(page);
+  await page.getByText("To campus").click();
+  const [from, to] = [await placeField(page).boundingBox(), await page.getByRole("group", { name: "To", exact: true }).boundingBox()];
+  expect(from!.y).toBeLessThan(to!.y);
+});
+
+test("a group that closed with free seats: its members are all set, and others are too late", async ({ page }) => {
+  const trip = tripAt(50 * minute);
+  const id = await createGroup(person("Meera").id, { ...trip, seats: 4 });
+  await page.goto(groupPath(id));
+  await expect(page.getByRole("heading", { name: "Too late for this one" })).toBeVisible();
+  await memberOf(id, "Priya", trip);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "You’re all set!" })).toBeVisible();
+});
+
+test("a wrong clock on the device does not keep anyone from starting a group", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(Date.now() + 300 * day));
+  await page.goto(newGroup);
+  await page.getByRole("button", { name: "Start group" }).click();
+  await expect(page.getByRole("heading", { name: "Your group is ready" })).toBeVisible();
+});
+
+test("an answer that does not come from the app gets a message, and the form keeps the input", async ({ page }) => {
+  await page.route("**/api/groups", (route) => route.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad gateway</h1>" }));
+  await page.goto(newGroup);
+  await page.getByLabel("Cab fare").fill("1500");
+  await page.getByRole("button", { name: "Start group" }).click();
+  await expect(page.getByText("Something went wrong on our side. Please try again in a minute.")).toBeVisible();
+  await expect(page.getByLabel("Cab fare")).toHaveValue("1500");
+});
+
+test("a result says how far its place is from where the student is going", async ({ page }) => {
+  await openResults(page, { place: { ...airport, latitude: airport.latitude + 0.009 } });
+  await expect(page.getByRole("listitem").first()).toContainText("1 km from where you’re going");
+});
+
+test("below the results, Start a group leads to the form, but not for a trip within the next hour", async ({ page }) => {
+  await openResults(page);
+  await page.getByRole("link", { name: "Start a group" }).click();
+  await expect(page.getByRole("heading", { name: "Start a group" })).toBeVisible();
+  // From there, Change leads back to the search with the same trip.
+  await page.getByRole("link", { name: "Change the trip" }).click();
+  await expect(placeField(page)).toHaveValue(airport.name);
+
+  const place = { name: "Mysuru Palace", latitude: 12.3052, longitude: 76.6552 };
+  await createGroup(person("Meera").id, { ...tripAt(2 * hour), place, seats: 4 });
+  await openResults(page, { place, departure: toIndianTime(new Date(Date.now() + 40 * minute)) });
+  await expect(page.getByRole("heading", { name: "1 group going your way" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start a group" })).toHaveCount(0);
+});
+
+test("a screen reader reads out that joining worked", async ({ page }) => {
+  await page.goto(lateCab);
+  await page.getByRole("button", { name: "Join this group" }).click();
+  await expect(page.locator("[aria-live=polite]").getByRole("heading", { name: "You’re in!" })).toBeVisible();
+});
+
+test("the reason why joining failed is still there after the page has updated itself", async ({ page }) => {
+  await page.goto(groupPath("demo-airport-last-seat"));
+  const button = page.getByRole("button", { name: "Join this group" });
+  await expect(button).toBeEnabled();
+  await joinGroup(person("Rohan").id, "demo-airport-last-seat");
+  await button.click();
+  await expect(page.getByRole("heading", { name: "This one’s full" })).toBeVisible();
+  await expect(page.getByText("This group just filled up.")).toBeVisible();
+});
+
+test("the list of places closes when someone goes on to another field, and does not open by itself", async ({ page }) => {
+  await openForm(page);
+  const list = page.getByRole("listbox");
+  await placeField(page).click();
+  await expect(list).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(list).toBeHidden();
+  // It would cover the message that a place is missing.
+  await page.getByRole("button", { name: "Find groups" }).click();
+  await expect(placeField(page)).toBeFocused();
+  await expect(list).toBeHidden();
+});
+
+test("the place field says what is going on after two letters, for a common word, and without a connection", async ({ page }) => {
+  await openForm(page);
+  await placeField(page).click();
+  await placeField(page).pressSequentially("xy");
+  await expect(page.getByText("Keep typing…").first()).toBeVisible();
+  // Every common place that fits is in the list, and below them the pin.
+  await placeField(page).fill("bengaluru");
+  await expect(page.getByRole("option")).toHaveCount(findCommonPlaces("bengaluru").length + 1);
+  await page.route("**/api/places?*", (route) => route.abort());
+  await placeField(page).fill("lalbagh");
+  await expect(page.getByText("We can’t connect right now. Check your internet connection and try again.").first()).toBeVisible();
+});
+
+test("a place that has been chosen is not searched for again", async ({ page }) => {
+  await answerSearches(page, () => [{ name: "Mysuru Junction", address: "JLB Road, Mysuru", latitude: 12.3163, longitude: 76.6455 }]);
+  await openForm(page);
+  const asked: string[] = [];
+  page.on("request", (request) => request.url().includes("/api/places") && asked.push(request.url()));
+  await choosePlace(page, "mysuru j", "Mysuru Junction");
+  await page.waitForTimeout(600);
+  expect(asked).toHaveLength(1);
+});
+
+test("nothing covers the explanation behind the info button", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openForm(page);
+  await page.getByRole("button", { name: "About the spot on campus" }).hover();
+  const text = page.getByRole("tooltip");
+  await expect(text).toBeVisible();
+  // From its first line to its last one, the text itself is on top.
+  const onTop = await text.evaluate((tip) => {
+    const { left, top, width, height } = tip.getBoundingClientRect();
+    return [0.05, 0.5, 0.95].every((share) => document.elementFromPoint(left + width / 4, top + height * share) === tip);
+  });
+  expect(onTop).toBe(true);
+});
+
+test("after setting the pin on the map of the whole city, the map shows it from close up", async ({ page }) => {
+  await holdForms(page);
+  await openForm(page);
+  await page.getByLabel("Time").fill("23:45");
+  await placeField(page).click();
+  await placeField(page).pressSequentially("lalbagh gate");
+  await page.getByRole("option", { name: /Set the pin/ }).click();
+  await clickMap(page, "lalbagh gate");
+  await expect(pinOf(page, "lalbagh gate")).toBeVisible();
+  // The map takes a moment to get there.
+  await page.waitForTimeout(800);
+  const before = (await chosenPlace(page))!;
+  await dragPin(page, "lalbagh gate", 100, 0);
+  expect(distanceKm((await chosenPlace(page))!, before)).toBeLessThan(1);
+});
+
+test("the arrow keys move the pin, and neither the map nor the page", async ({ page }) => {
+  await openForm(page);
+  await choosePlace(page, "airport", airport.name);
+  const pin = pinOf(page, airport.name);
+  await pin.focus();
+  const { x, y } = (await pin.boundingBox())!;
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(600);
+  const now = (await pin.boundingBox())!;
+  expect([now.x - x, now.y - y].map(Math.round)).toEqual([10, 10]);
+});
+
+test("a part of the map that does not arrive only leaves a gap", async ({ page }) => {
+  const source = { type: "raster", tileSize: 256, tiles: ["https://tiles.openfreemap.org/tile/{z}/{x}/{y}.png"] };
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.request().url().includes("/styles/")
+      ? route.fulfill({ json: { version: 8, sources: { tiles: source }, layers: [{ id: "tiles", type: "raster", source: "tiles" }] } })
+      : route.abort(),
+  );
+  const missing = page.waitForEvent("requestfailed", (request) => request.url().includes("/tile/"));
+  await page.goto(lateCab);
+  await missing;
+  await page.waitForTimeout(500);
+  await expect(page.getByText("The map didn’t load.")).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Pin", exact: true })).toBeVisible();
+});
+
+test("a map names where its data comes from, as the licence asks", async ({ page }) => {
+  const source = { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "© OpenStreetMap" };
+  const layers = [{ id: "a", type: "circle", source: "a" }];
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: { version: 8, sources: { a: source }, layers } }));
+  await page.goto(lateCab);
+  await expect(page.getByText("© OpenStreetMap")).toBeVisible();
+});
