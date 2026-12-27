@@ -98,7 +98,7 @@ This document records important product and technical decisions: the alternative
 
 ### DEC-11: Travel periods come last
 
-- **Status:** Approved on 25 December 2026 by the owner.
+- **Status:** Superseded by [DEC-28](#dec-28-what-could-come-after-the-first-version) on 28 December 2026. Approved on 25 December 2026 by the owner.
 - **Problem:** in the first draft, the MVP (the first version) included travel periods, such as a vacation, that administrators manage. They need their own screens and rules, but do not help a student find or join a group. The assignment for this project asks for the minimum features only.
 - **Options:** build them last, as a search filter (chosen), or keep them in the MVP.
 - **Why:** students can already search by date and time. Everything else works without them.
@@ -136,7 +136,7 @@ This document records important product and technical decisions: the alternative
 - **Options:**
   - A second copy of the site with an empty database and no dummy accounts. Students sign in with Google, and enter an access code once, which is shared in the college's WhatsApp groups (chosen).
   - One site for both, after deleting the dummy accounts and data.
-- **Why:** made-up and real accounts can never mix. The access code does not prove that someone is a student, because it can be passed on. College sign-in can replace it later.
+- **Why:** made-up and real accounts can never mix. The access code does not prove that someone is a student, because it can be passed on. College sign-in can replace it later, if the college allows it ([ISSUE-35](KNOWN_ISSUES.md#issue-35-whether-the-college-allows-a-sign-in-with-its-email)).
 - **Affects:** REQ-1
 
 ### DEC-17: Details that change while someone is joining
@@ -235,6 +235,19 @@ This document records important product and technical decisions: the alternative
 - **When a ride is edited:** the form only knows the saved name. One with a comma, such as "100 Feet Road, Indiranagar", counts as an address, and makes way for the new one. Every other name counts as a place that people know.
 - **Cost:** every move asks the place search one question, and counts as a search. Some names in the open map data are unusual, such as "Restricted Lane".
 - **Affects:** REQ-3, REQ-4
+
+### DEC-28: What could come after the first version
+
+- **Status:** Approved on 28 December 2026 by the owner. It replaces [DEC-11](#dec-11-travel-periods-come-last).
+- **Problem:** the requirements left out chat, payments, booking a cab, ratings, live fares, and calendar integration on purpose, without saying whether they could come later. The first draft had allowed it. Travel periods were planned last, and only as a search filter (DEC-11).
+- **Options:**
+  - Most of what was left out can come later, and belongs to the [future scope](PRODUCT_REQUIREMENTS.md#future-scope). Sign-in with the college email, travel periods, and reports come first (chosen).
+  - Plan only a few later features, such as travel periods and an email for urgent notifications, and leave the rest out for good: a clear limit, but it would rule out features that students may want one day.
+- **Why:** the first version only has to help students find each other. Chat, payments, and booking a cab could wait, because WhatsApp and cab apps already offer them. That is no reason to rule them out for later. The three features that come first were already part of the first draft.
+- **Travel periods:** they are not in the first version, because students can already search by date and time. Later, the app assigns the groups to their period, and shows them first before the period starts (REQ-22). A search filter would only help students who find it and choose a period.
+- **What stays the same:** reports and a separate copy of the site have to be ready before real students use the app ([DEC-14](#dec-14-what-an-administrator-can-do), [DEC-16](#dec-16-a-separate-copy-for-real-students)). Live vehicle tracking, guaranteed fares, automatic dispute handling, and invite-only groups stay left out ([MVP scope](PRODUCT_REQUIREMENTS.md#mvp-scope)).
+- **Still open:** whether the college allows the sign-in ([ISSUE-35](KNOWN_ISSUES.md#issue-35-whether-the-college-allows-a-sign-in-with-its-email)), and three details of travel periods, above all where students see their groups ([ISSUE-36](KNOWN_ISSUES.md#issue-36-where-students-see-the-groups-of-a-travel-period)).
+- **Affects:** REQ-1, REQ-19, REQ-22, and the future scope
 
 ## Technical decisions
 

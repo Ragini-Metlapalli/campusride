@@ -282,9 +282,10 @@ Covers [REQ-22](PRODUCT_REQUIREMENTS.md#req-22-travel-periods).
 
 | ID | Scenario | Expected result | Type | Phase | Result |
 |---|---|---|---|---|---|
-| TEST-85 | Groups inside and outside a period | Both can be created and found. Only the first appears under the period | Rule | 7 | Not run |
+| TEST-85 | Create a group inside a period, and one outside. Then enter a period around the second one, and move the first one to a date outside every period | Both can be created and found. Each group belongs to the period in which it departs, or to none, also after these changes | Rule | 7 | Not run |
 | TEST-86 | Add an overlapping period | Refused, naming the period it clashes with | Rule | 7 | Not run |
 | TEST-94 | Add a period that ends before it starts | Refused | Rule | 7 | Not run |
+| TEST-114 | A vacation is ahead, and no other period is running or starts before it. Look at which groups are shown first | The groups of the vacation | Rule | 7 | Not run |
 
 ### Demo start state
 

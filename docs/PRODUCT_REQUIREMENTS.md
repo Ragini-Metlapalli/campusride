@@ -1,8 +1,8 @@
 # Product Requirements
 
-This document defines what CampusRide should do and for whom: the product problem, users, features, user journeys, business rules, acceptance criteria, and the scope of the MVP (minimum viable product), which is the first version. The reasons for important choices are in [DECISIONS.md](DECISIONS.md).
+This document defines what CampusRide should do and for whom: the product problem, users, features, user journeys, business rules, acceptance criteria, the scope of the MVP (minimum viable product), which is the first version, and what could come after it. The reasons for important choices are in [DECISIONS.md](DECISIONS.md).
 
-Everything here is approved by the project owner unless it is marked **Proposed**. A proposed part is not built until the decision it links to is approved. Not everything is built yet: reports and the rights of an administrator (REQ-19), suspending a student (REQ-1), the copy for real students (REQ-1 and REQ-2), and travel periods (REQ-22) are still missing. The [implementation plan](IMPLEMENTATION_PLAN.md) shows the progress.
+Everything here is approved by the project owner unless it is marked **Proposed**. A proposed part is not built until the decision it links to is approved. Not everything is built yet: reports and the rights of an administrator (REQ-19), suspending a student (REQ-1), the copy for real students (REQ-1 and REQ-2), travel periods (REQ-22), and the other features of the [future scope](#future-scope) are still missing. The [implementation plan](IMPLEMENTATION_PLAN.md) shows the progress.
 
 ## Problem
 
@@ -23,7 +23,7 @@ CampusRide is planned as two versions. The **demo site** is filled with made-up 
 - **Student:** anyone signed in.
 - **Member:** a student who is confirmed in a group.
 - **Organiser:** the member who created the group, or took it over.
-- **Administrator:** a normal account with extra rights to handle reports and misuse.
+- **Administrator:** a normal account with extra rights to handle reports and misuse (REQ-19), and to enter travel periods (REQ-22). Neither is built yet.
 
 These are the words of the documents and the code. The site itself uses simpler ones, such as "ride" for a group ([DEC-26](DECISIONS.md#dec-26-the-words-on-the-site)).
 
@@ -39,6 +39,7 @@ These are the words of the documents and the code. The site itself uses simpler 
 | Report a group | No | Yes | Yes | Yes | Yes |
 | Report a member of the group | No | No | Yes | Yes | Yes |
 | Review reports, disable a group, suspend a student, lift a suspension | No | No | No | No | Yes |
+| Enter travel periods | No | No | No | No | Yes |
 
 ## Limits
 
@@ -70,18 +71,37 @@ These values are starting points. The rest of this document refers to them by na
 
 **In the MVP:** signing in with dummy accounts, signing up on the demo site, entering a trip with place search and a map, finding matching groups, creating and joining groups, which are either open (students join at once) or approval-based (the organiser decides), one group per journey, leaving and swapping groups, changing plans, booking status, phone numbers and WhatsApp chat between members, sharing a group on WhatsApp, an optional fare estimate, notifications, and the My trips page. Before real students are invited, two more things are needed: reports that an administrator handles (REQ-19), and a separate copy of the site for these students (REQ-1).
 
-**Later, the most valuable first:** travel periods (REQ-22), email for urgent notifications, suggesting places that other students have used, sign-in with college accounts, and women-only groups if students ask for them.
-
-**Left out on purpose:**
+**Left out on purpose, and not planned for later either:**
 
 | Left out | Why |
 |---|---|
-| Booking a cab, payments, live or guaranteed fares | Cab apps already do this, and prices change all the time |
-| Chat | WhatsApp already does this well |
 | Live vehicle tracking | Not needed to find people to travel with |
-| Ratings and automatic dispute handling | Reports and an administrator will be enough for one college |
-| Calendar integration | Not needed to find or join a group |
+| Guaranteed fares | Only the cab app knows the real price, and it changes all the time |
+| Automatic dispute handling | Reports and an administrator will be enough for one college |
 | Invite-only groups | The two joining types, open and approval-based, cover the need |
+
+## Future scope
+
+None of these features is built yet ([DEC-28](DECISIONS.md#dec-28-what-could-come-after-the-first-version)). Three of them come first:
+
+- **Sign-in with the college email**, so that only students of the college have access. So far, a sign-in with Google and an access code is planned for real students (REQ-1). The college email could replace both, if the college allows it ([ISSUE-35](KNOWN_ISSUES.md#issue-35-whether-the-college-allows-a-sign-in-with-its-email)).
+- **Travel periods**, such as vacations and exam weeks. An administrator enters their dates, and the app assigns the groups to them. Before a vacation, the groups for this vacation are then shown first (REQ-22).
+- **Reports** about a group or a member. An administrator reviews them and takes action (REQ-19). They have to be ready before real students use the app.
+
+The first version works without them. The demo site is open to everyone, so it does not ask for a college account ([DEC-12](DECISIONS.md#dec-12-dummy-accounts-for-now)). Travel periods can wait, because students can already search by date and time. Reports can wait as well, because no real students use the app yet ([DEC-14](DECISIONS.md#dec-14-what-an-administrator-can-do)).
+
+After these three, the app can be extended further:
+
+| Feature | Why it is not in the first version |
+|---|---|
+| Chat in the app | WhatsApp already does this well |
+| Notifications outside the app, for example by email | The app shows notifications itself (REQ-17), and the demo site never sends mail (REQ-1) |
+| Booking the vehicle in the app, and paying one's share there | Cab apps already handle booking and payment |
+| Live fares | Cab apps already show them. In CampusRide, the organiser can enter an estimate (REQ-16) |
+| Women-only groups | It is not known yet whether students want them |
+| Ratings | Reports come first, because an administrator can act on them |
+| Calendar integration | Not needed to find or join a group |
+| Suggesting places that other students have used | A list of common places covers the usual trips ([DEC-22](DECISIONS.md#dec-22-a-built-in-list-of-common-places)) |
 
 ## User journeys
 
@@ -289,10 +309,11 @@ Not in the MVP, but needed before real students use the site. See [DEC-14](DECIS
 
 ### REQ-22: Travel periods
 
-Not in the MVP. See [DEC-11](DECISIONS.md#dec-11-travel-periods-come-last).
+Not in the MVP. See [DEC-28](DECISIONS.md#dec-28-what-could-come-after-the-first-version).
 
-- A travel period is a time when many students travel, such as a vacation. An administrator creates periods with a name, a start date, and an end date. Overlapping periods are refused, and so is an end before the start.
-- Search offers the current and upcoming periods as a filter. Periods that are over disappear by themselves. Groups outside every period work as usual.
+- A travel period is a time when many students travel, such as a vacation or the exam weeks. An administrator creates and manages periods, each with a name, a start date, and an end date. Overlapping periods are refused, and so is an end before the start.
+- A group that departs during a period belongs to it. The app assigns the group automatically, so nobody has to choose a period. Groups that depart at any other time work as usual.
+- Before a period starts, its groups are shown first. Three details are still open ([ISSUE-36](KNOWN_ISSUES.md#issue-36-where-students-see-the-groups-of-a-travel-period)): where students see them, whether the order of the search results changes as well (REQ-4), and which groups come first while another period is running.
 
 ### REQ-23: Demo start state
 

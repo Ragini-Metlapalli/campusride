@@ -4,7 +4,15 @@ This document tracks what is still unresolved: bugs, limitations, risks, and pen
 
 ## Pending decisions
 
-None at the moment.
+### ISSUE-35: Whether the college allows a sign-in with its email
+
+So far, real students are meant to sign in with Google and an access code ([DEC-16](DECISIONS.md#dec-16-a-separate-copy-for-real-students)). Sign-in with the college email comes first in the [future scope](PRODUCT_REQUIREMENTS.md#future-scope), but it may need the permission of the college ([DEC-12](DECISIONS.md#dec-12-dummy-accounts-for-now)). Two things are open: whether the college gives it, and whether the site for real students uses this sign-in from its first day, or starts with Google and the code. Until this is decided, DEC-16 applies, so [TASK-28](IMPLEMENTATION_PLAN.md#phase-5-ready-for-real-students) does not have to wait.
+
+### ISSUE-36: Where students see the groups of a travel period
+
+Before a travel period starts, its groups are to be shown first (REQ-22). But inside the app, students find new groups only through the search, and it only shows groups that leave around the time that they enter (REQ-4). Someone who looks for a ride tomorrow does not see the groups of a vacation next month. It is open where else the app shows them, and whether the order of the search results changes as well.
+
+It is also open which groups come first while one period is running and the next one is ahead. If the running one came first, and the exam weeks lead straight into a vacation, the groups of the vacation would not come first before it starts.
 
 ## Risks
 

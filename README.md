@@ -24,7 +24,7 @@ The site is a demo. Its data is deleted from time to time, and all phone numbers
 - **Get in touch.** A button shares a ride on WhatsApp. Once a ride is full, is being booked, or leaves within an hour, the people in it see each other's phone numbers.
 - **Stay up to date.** A bell shows what has changed, and open pages update themselves.
 
-Not built yet: reports about misuse, the pages for an administrator, and a separate copy of the site for real students. The [implementation plan](docs/IMPLEMENTATION_PLAN.md) shows what is finished.
+Not built yet: sign-in with the college email, travel periods (before a vacation, the rides for it are shown first), reports about misuse, the pages where an administrator handles them, and a separate copy of the site for real students. The [future scope](docs/PRODUCT_REQUIREMENTS.md#future-scope) describes what else could come later, and the [implementation plan](docs/IMPLEMENTATION_PLAN.md) shows what is finished.
 
 The code and the documents say "group" for what the site calls a ride, and "organiser" for the person who manages it. [DEC-26](docs/DECISIONS.md#dec-26-the-words-on-the-site) explains why.
 
@@ -34,7 +34,7 @@ The code and the documents say "group" for what the site calls a ride, and "orga
 - **Midnight does not matter.** Someone who wants to leave at 11:45 pm also finds the ride at 12:30 am, and sees that it leaves on the next day. Nobody has to search both dates ([DEC-4](docs/DECISIONS.md#dec-4-compare-distance-and-hours-not-dates)).
 - **Nobody agrees to something they have not read.** If a ride changes while someone is about to join, or if switching, leaving, or cancelling means more by now than the page has said, the site says what is new and asks again ([DEC-17](docs/DECISIONS.md#dec-17-details-that-change-while-someone-is-joining), [DEC-25](docs/DECISIONS.md#dec-25-every-step-that-others-notice-has-a-page-of-its-own)). One known gap is left: who takes over a ride ([ISSUE-25](docs/KNOWN_ISSUES.md#issue-25-who-takes-over-can-change-while-an-organiser-reads-the-question)).
 - **Phone numbers stay private** until the people in a ride need them, and while they are visible, nobody new can join ([DEC-1](docs/DECISIONS.md#dec-1-phone-numbers-appear-only-when-a-group-is-settled)).
-- **Left out on purpose:** booking a cab, payments, and chat, because cab apps and WhatsApp already do that well ([the full list](docs/PRODUCT_REQUIREMENTS.md#mvp-scope)).
+- **Left out of this version:** booking a cab, payments, and chat, because cab apps and WhatsApp already do that well. All three could be added later ([future scope](docs/PRODUCT_REQUIREMENTS.md#future-scope)).
 
 ## Built with
 
@@ -117,7 +117,7 @@ The values of `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` for th
 
 ## Documentation
 
-- [Product requirements](docs/PRODUCT_REQUIREMENTS.md): the problem, who has it, what the site does, and what was left out on purpose
+- [Product requirements](docs/PRODUCT_REQUIREMENTS.md): the problem, who has it, what the site does, and what could come next
 - [Decisions](docs/DECISIONS.md): what was decided about the product and the technology, what else was considered, and why
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md): the phases, and what is finished
 - [Test plan](docs/TEST_PLAN.md): the test scenarios with their results

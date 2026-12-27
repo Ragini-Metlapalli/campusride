@@ -9,6 +9,7 @@ This document sets out the agreed implementation phases, with their dependencies
 - A task is **Not started**, **In progress**, **Implemented, not verified**, **Done**, or **Blocked**. A blocked task waits for a decision that is not approved yet, and so do the tasks that need it. A phase can finish without a blocked task and its tests if nothing else needs them.
 - Under **Tests**, "its part of" is used for tests that cover several phases. Each phase runs the part that belongs to it.
 - From phase 2 on, each phase also records its scenes for the demo video. The plan for the video is not part of this repository.
+- Of the three features that come first in the [future scope](PRODUCT_REQUIREMENTS.md#future-scope), reports belong to phase 5, and travel periods to phase 7. Where sign-in with the college email belongs depends on the answer to [ISSUE-35](KNOWN_ISSUES.md#issue-35-whether-the-college-allows-a-sign-in-with-its-email). The other features get a phase when the project owner decides to build them.
 - Phase 6 follows phase 4 directly, with the dummy accounts, because time is short. Phase 5 comes after it, and is needed before real students use the app.
 
 ## Phase 1: Foundation and sign-in
@@ -101,7 +102,7 @@ This document sets out the agreed implementation phases, with their dependencies
 |---|---|---|---|
 | TASK-26 | Reports | REQ-19 | Not started |
 | TASK-27 | Administrator pages: review reports, disable a group, suspend a student, lift a suspension | REQ-19 | Not started |
-| TASK-28 | The copy of the site for real students, with Google sign-in, the access code, and phone numbers, and without the sign-up form of the demo site | REQ-1, REQ-2 | Not started |
+| TASK-28 | The copy of the site for real students, with Google sign-in, the access code, and phone numbers, and without the sign-up form of the demo site | REQ-1, REQ-2 | Not started. The college email could replace Google and the access code ([ISSUE-35](KNOWN_ISSUES.md#issue-35-whether-the-college-allows-a-sign-in-with-its-email)) |
 
 **Tests:** TEST-8 to TEST-10, TEST-78 to TEST-81, TEST-92, TEST-93; its part of TEST-11, TEST-22, TEST-75, TEST-83, TEST-97
 
@@ -126,12 +127,12 @@ This document sets out the agreed implementation phases, with their dependencies
 
 ## Phase 7: Travel periods
 
-**Goal:** students can filter by periods such as a vacation.
+**Goal:** before a vacation or the exam weeks, students see the groups for this time first.
 
-**Depends on:** phase 6. It is only built if it is still wanted.
+**Depends on:** phase 6.
 
 | ID | Task | Requirements | Status |
 |---|---|---|---|
-| TASK-33 | Administrator form, search filter, and the table for periods | REQ-22 | Not started |
+| TASK-33 | Administrator form and the table for periods, assigning the groups to their period, and showing them first before the period starts | REQ-22 | Blocked: waits for [ISSUE-36](KNOWN_ISSUES.md#issue-36-where-students-see-the-groups-of-a-travel-period) |
 
-**Tests:** TEST-85, TEST-86, TEST-94; its part of TEST-11
+**Tests:** TEST-85, TEST-86, TEST-94, TEST-114; its part of TEST-11
