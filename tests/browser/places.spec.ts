@@ -12,6 +12,7 @@ import { dateIn, resetGroups, tripTomorrow } from "../steps/groups";
 import { savedSession } from "../steps/people";
 import {
   answerSearches,
+  answerSpots,
   campusPoint,
   chosenPlace,
   choosePlace,
@@ -20,6 +21,7 @@ import {
   mapOf,
   pinOf,
   placeField,
+  pushPin,
   holdForms,
   showEmptyMap,
 } from "../steps/places";
@@ -151,7 +153,8 @@ test("a place that was typed over another one before the page had finished loadi
 test("the same goes for a new group, which nobody could correct afterwards", async ({ page }) => {
   const release = await holdCode(page);
   await page.goto(withTrip(NEW_GROUP_PATH, tripTomorrow()), { waitUntil: "commit" });
-  await page.getByText("3", { exact: true }).click();
+  // Not just any 3, because the bell can show one as well.
+  await page.getByRole("group", { name: "Seats, including yours" }).getByText("3", { exact: true }).click();
   await page.getByLabel("Total fare").fill("1500");
   // Until then, the button waits, because pressing it would reload the page.
   await expect(page.getByRole("button", { name: "Create ride" })).toBeDisabled();
@@ -200,6 +203,205 @@ test("TEST-13: a new group is saved where the pin was dropped, and still is afte
   const [saved] = await db.select().from(groups).where(eq(groups.placeName, mysuru.name));
   const position = { latitude: saved!.placeLatitude, longitude: saved!.placeLongitude };
   expect(distanceKm(position, shifted(mysuru, -120, -60))).toBeLessThan(0.005);
+});
+
+/** What the service says about a spot at the airport, and about one in the city. */
+const terminal = { landmark: "Terminal 2", road: "KIAL T2 Entry Road", address: "KIAL T2 Entry Road, Anneshvara" };
+const cityRoad = { landmark: "State Bank of India", road: "100 Feet Road", address: "100 Feet Road, Indiranagar" };
+const hint = (page: Page, text: string) => page.getByText(text, { exact: true });
+
+test("TEST-112: the name in the field follows the pin, and comes back with it", async ({ page }) => {
+  await answerSpots(page, () => terminal);
+  await choosePlace(page, "airport", airport);
+  const start = (await chosenPlace(page))!;
+  await expect(hint(page, "Drag the pin to the exact spot.")).toBeVisible();
+  const mapBelowField = async (name: string) => (await mapOf(page, name).boundingBox())!.y - (await placeField(page).boundingBox())!.y;
+  const before = await mapBelowField(airport);
+
+  await pushPin(page, `Terminal 2, ${airport}`, "ArrowRight", 4);
+  await expect(hint(page, "You’ve moved the pin by 350 m.")).toBeVisible();
+  await expectPlace(page, `Terminal 2, ${airport}`, shifted(start, 200, 0));
+  // Nothing moves under the finger while the texts change.
+  expect(await mapBelowField(`Terminal 2, ${airport}`)).toBe(before);
+
+  await pushPin(page, airport, "ArrowLeft", 4);
+  await expect(hint(page, "Drag the pin to the exact spot.")).toBeVisible();
+  await expectPlace(page, airport, start);
+});
+
+test("TEST-112: far away from its place, the pin brings the name of the road there", async ({ page }) => {
+  await answerSpots(page, () => cityRoad);
+  await choosePlace(page, "airport", airport);
+  const start = (await chosenPlace(page))!;
+  asked.length = 0;
+  await pushPin(page, "100 Feet Road, Indiranagar", "ArrowLeft", 14);
+  await expect(hint(page, "You’ve moved the pin by 1.1 km.")).toBeVisible();
+  // One question for all of these steps, because every question counts as a search.
+  expect(asked.filter((url) => url.includes("/spot?"))).toHaveLength(1);
+  // Screen readers do not notice a new text in a field, so they get it here.
+  await expect(page.getByRole("status").filter({ hasText: "100 Feet Road, Indiranagar" })).toBeAttached();
+  const { name, ...position } = (await chosenPlace(page))!;
+  expect(name).toBe("100 Feet Road, Indiranagar");
+  expect(distanceKm(position, start)).toBeGreaterThan(1);
+
+  // The field is still for searching.
+  await placeField(page).fill("ksr");
+  await expect(page.getByRole("option", { name: "KSR Bengaluru Railway Station" })).toBeVisible();
+});
+
+test("TEST-112: a click far away on the map of the whole city does the same", async ({ page }) => {
+  await answerSpots(page, () => cityRoad);
+  await choosePlace(page, "airport", airport);
+  const start = (await chosenPlace(page))!;
+  for (let count = 0; count < 6; count++) {
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await page.waitForTimeout(400);
+  }
+  await clickMap(page, airport, -120, -40);
+  await expect(placeField(page)).toHaveValue("100 Feet Road, Indiranagar");
+  expect(distanceKm((await chosenPlace(page))!, start)).toBeGreaterThan(5);
+});
+
+test("TEST-112: the name fits at once, also if nobody knows what is there, and a name of their own stays", async ({ page }) => {
+  await choosePlace(page, "airport", airport);
+  await pushPin(page, `1.1 km from ${airport}`, "ArrowLeft", 14);
+  await expect(hint(page, "You’ve moved the pin by 1.1 km.")).toBeVisible();
+  expect((await chosenPlace(page))!.name).toBe(`1.1 km from ${airport}`);
+
+  await placeField(page).fill("Dhaba on the highway");
+  await page.getByRole("option", { name: /Set the pin/ }).click();
+  await clickMap(page, "Dhaba on the highway");
+  await answerSpots(page, () => cityRoad);
+  await pushPin(page, "Dhaba on the highway", "ArrowUp", 2);
+  expect((await chosenPlace(page))!.name).toBe("Dhaba on the highway");
+});
+
+test("the name can arrive while someone is moving the pin again, and the pin stays under the finger", async ({ page }) => {
+  await answerSpots(page, async () => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return terminal;
+  });
+  await choosePlace(page, "airport", airport);
+  const start = (await chosenPlace(page))!;
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await page.waitForTimeout(500);
+  await dragPin(page, airport, -50, 0);
+
+  const middle = async () => {
+    const box = (await page.getByRole("application", { name: /^Pin/ }).boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const { x, y } = await middle();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y - 30, { steps: 5 });
+  await expect(placeField(page)).toHaveValue(`Terminal 2, ${airport}`);
+  const held = await middle();
+  expect(Math.abs(held.x - (x + 40)) + Math.abs(held.y - (y - 30))).toBeLessThan(2);
+  await page.mouse.move(x + 50, y, { steps: 5 });
+  await page.mouse.up();
+  // On this map, a pixel is twice as wide. In the end, the pin is back where it was.
+  await expect.poll(async () => distanceKm((await chosenPlace(page))!, start)).toBeLessThan(0.01);
+});
+
+test("a press on the button before the name is there sends what can be seen, and nothing changes afterwards", async ({ page }) => {
+  let release = () => {};
+  await answerSpots(page, async () => {
+    await new Promise<void>((resolve) => (release = resolve));
+    return cityRoad;
+  });
+  await choosePlace(page, "airport", airport);
+  await pinOf(page, airport).focus();
+  for (let steps = 0; steps < 14; steps++) await page.keyboard.press("Shift+ArrowLeft");
+  // Something else is missing as well, so the form stays, with a message.
+  await page.getByLabel("Time").fill("");
+  await page.waitForTimeout(400);
+  await page.getByRole("button", { name: "Find rides" }).click();
+  const message = page.locator("[aria-invalid=true]");
+  await expect(message).toHaveCount(1);
+  const before = await page.locator("form").innerText();
+  release();
+  await page.waitForTimeout(600);
+  expect(await page.locator("form").innerText()).toBe(before);
+  await expect(placeField(page)).toHaveValue(`1.1 km from ${airport}`);
+});
+
+test("whoever goes on with the form while the name is on its way loses nothing, and nothing is sent by itself", async ({ page }) => {
+  await answerSpots(page, async () => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return cityRoad;
+  });
+  // With the pin set by hand, the text is the name, so what they type counts and not what is found.
+  await placeField(page).click();
+  await page.getByRole("option", { name: /Set the pin/ }).click();
+  await clickMap(page, "Your place");
+  await placeField(page).pressSequentially("My gate", { delay: 120 });
+  await page.waitForTimeout(600);
+  await expect(placeField(page)).toHaveValue("My gate");
+  expect((await chosenPlace(page))!.name).toBe("My gate");
+});
+
+test("a pin that is set by hand for the airport cannot be anywhere else under this name", async ({ page }) => {
+  await answerSpots(page, () => cityRoad);
+  await placeField(page).fill(airport);
+  await page.getByRole("option", { name: /Set the pin/ }).click();
+  await clickMap(page, airport);
+  await expect(placeField(page)).toHaveValue("100 Feet Road, Indiranagar");
+  expect((await chosenPlace(page))!.name).toBe("100 Feet Road, Indiranagar");
+});
+
+test("a link without a name for its place asks once what is there", async ({ page }) => {
+  await page.unrouteAll();
+  await showEmptyMap(page);
+  // Two links, because the form remembers what was entered for an address.
+  for (const [at, spot, text] of [["12.97,77.64", null, ""], ["12.98,77.65", cityRoad, "100 Feet Road, Indiranagar"]] as const) {
+    await answerSpots(page, () => spot);
+    asked.length = 0;
+    await page.goto(`/search?direction=from_campus&place=%20&at=${at}&date=${dateIn(1)}&time=18:00&change=1`);
+    await expect(placeField(page)).toHaveValue(text);
+    if (!spot) await expect(hint(page, "Now give this place a name.")).toBeVisible();
+    await page.waitForTimeout(1_500);
+    expect(asked.filter((url) => url.includes("/spot?"))).toHaveLength(1);
+  }
+});
+
+test("near its place, the pin keeps the name if the server does not answer", async ({ page }) => {
+  await page.route("**/api/places/spot?*", (route) => route.abort());
+  await choosePlace(page, "airport", airport);
+  await pushPin(page, airport, "ArrowRight", 5);
+  await expect(hint(page, "You’ve moved the pin by 400 m.")).toBeVisible();
+  expect((await chosenPlace(page))!.name).toBe(airport);
+});
+
+test("only the last spot counts, and nothing overwrites what someone types in the meantime", async ({ page }) => {
+  let count = 0;
+  await answerSpots(page, async () => {
+    const isFirst = ++count === 1;
+    // The answer about the first spot comes last.
+    if (isFirst) await new Promise((resolve) => setTimeout(resolve, 1_200));
+    return isFirst ? { address: "Too late" } : cityRoad;
+  });
+  const push = async () => {
+    const question = page.waitForRequest("**/api/places/spot?*");
+    await page.getByRole("application", { name: /^Pin/ }).focus();
+    await page.keyboard.press("Shift+ArrowLeft");
+    await question;
+  };
+  await choosePlace(page, "airport", airport);
+  await pinOf(page, airport).focus();
+  for (let steps = 0; steps < 14; steps++) await page.keyboard.press("Shift+ArrowLeft");
+  await expect(placeField(page)).toHaveValue(`1.1 km from ${airport}`);
+  await expect.poll(() => count).toBe(1);
+  await push();
+  await expect(placeField(page)).toHaveValue("100 Feet Road, Indiranagar");
+  await page.waitForTimeout(1_200);
+  await expect(placeField(page)).toHaveValue("100 Feet Road, Indiranagar");
+
+  await push();
+  await placeField(page).fill("yesv");
+  await page.waitForTimeout(600);
+  await expect(placeField(page)).toHaveValue("yesv");
+  await expect(page.getByRole("option", { name: "Yesvantpur Junction" })).toBeVisible();
 });
 
 test("a pin that is released next to the map stays where it was dropped, and does not stick to the mouse", async ({ page }) => {

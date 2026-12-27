@@ -4,12 +4,12 @@ import { findCommonPlaces } from "@/rules/common-places";
 import { searchText, type Suggestion } from "@/rules/place-search";
 import { distanceKm } from "@/rules/places";
 import { settings } from "@/settings";
+import { afterPause } from "./after-pause";
 
 /** "message" says what is going on when there are no places to show. */
 type Answer = { places: Suggestion[]; message?: string };
 type Suggestions = Answer & { isSearching?: boolean; isFromServer?: boolean };
 
-const pauseInTyping = 300;
 /** Apart from the common places, which are all shown if they fit. */
 const atMost = settings.placeSearch.maxSuggestions;
 
@@ -26,15 +26,10 @@ export function useSuggestions(typed: string): Suggestions {
 
   useEffect(() => {
     if (!text) return;
-    const request = new AbortController();
-    const timer = setTimeout(async () => {
-      const newAnswer = await askServer(text, request.signal);
-      if (!request.signal.aborted) setAnswer({ text, ...newAnswer });
-    }, pauseInTyping);
-    return () => {
-      clearTimeout(timer);
-      request.abort();
-    };
+    return afterPause(async (signal) => {
+      const newAnswer = await askServer(text, signal);
+      if (!signal.aborted) setAnswer({ text, ...newAnswer });
+    });
   }, [text]);
 
   // An answer to an earlier text is out of date.

@@ -75,7 +75,7 @@ The groups of the start state are planned from the moment of the reset. For the 
 
 ### ISSUE-24: Searches probably appear in the log of the hosting service for an hour
 
-The trip is part of the address of a search, so that Back, reloading, and links work. What someone types into the place field is part of an address as well, because the browser sends it to `/api/places?text=…`. CampusRide itself stores nothing about either (REQ-3). Checked on 27 December 2026: on Vercel, which hosts the site, the records that its command-line tool shows only have the path, such as `/search`. But its [documentation](https://vercel.com/docs/logs/runtime) lists the rest of the address, the "Search Params", among the details of a request on its website, where nobody has looked yet. The free plan keeps this log for an hour, and only the project owner can open it.
+The trip is part of the address of a search, so that Back, reloading, and links work. What someone types into the place field is part of an address as well, because the browser sends it to `/api/places?text=…`, and so is the position of a pin that was moved (`/api/places/spot?at=…`). CampusRide itself stores nothing about either (REQ-3). Checked on 27 December 2026: on Vercel, which hosts the site, the records that its command-line tool shows only have the path, such as `/search`. But its [documentation](https://vercel.com/docs/logs/runtime) lists the rest of the address, the "Search Params", among the details of a request on its website, where nobody has looked yet. The free plan keeps this log for an hour, and only the project owner can open it.
 
 ### ISSUE-25: Who takes over can change while an organiser reads the question
 
@@ -115,6 +115,7 @@ Many apps show a small preview below a link. To see a ride, someone has to sign 
 
 ## Resolved
 
+- **ISSUE-34:** A pin could be moved any distance, and the place kept its name. In a test on a phone, a ride called "Kempegowda International Airport" was 21 km away from the airport, so a search for the airport did not find it. Resolved on 28 December 2026: the name follows the pin ([DEC-27](DECISIONS.md#dec-27-the-name-of-a-place-follows-its-pin)). TEST-112 and TEST-113 cover it. A ride that was saved before that keeps its old name until someone moves its pin.
 - **ISSUE-22:** Nobody could leave or cancel a group. Resolved on 27 December 2026 with [phase 4](IMPLEMENTATION_PLAN.md#phase-4-changing-plans). TEST-54, TEST-55, and TEST-64 cover it.
 - **ISSUE-13:** The database rule against a second seat for the same journey ([DEC-19](DECISIONS.md#dec-19-the-database-itself-refuses-a-second-seat)) had not been tried on Neon, which hosts the live database. Resolved on 26 December 2026: it works there. DEC-19 describes the proof.
 - **ISSUE-3:** Sharing a group on WhatsApp was undecided. Resolved on 26 December 2026: the project owner approved [DEC-13](DECISIONS.md#dec-13-share-a-group-on-whatsapp).

@@ -1,5 +1,6 @@
 import { settings } from "@/settings";
 import type { Suggestion } from "./place-search";
+import { isAt, type Place } from "./places";
 
 /** What people add when they type the name of any railway or bus station. */
 const railway = "Bengaluru Bangalore Railway Train Station";
@@ -85,7 +86,24 @@ export function findCommonPlaces(text: string): Suggestion[] {
     .map(({ place }) => place);
 }
 
+/** The common place with this name, however someone writes it. */
+export function commonPlaceCalled(name: string) {
+  const words = wordsIn(name).join(" ");
+  return commonPlaces.find(({ place }) => wordsIn(place.name).join(" ") === words)?.place;
+}
+
+/** How a name starts that only says how far a pin was moved. See nameAfterMove. */
+export const howFar = /^[\d.]+ k?m from /;
+
+/**
+ * The common place that the name of a saved place comes from. It can have a landmark in front of it, such as
+ * "Terminal 2, …", or a distance, such as "5 km from …".
+ */
+export const commonPlaceOf = ({ name, ...pin }: Place) =>
+  commonPlaceCalled(name.replace(howFar, "")) ??
+  commonPlaces.find(({ place }) => name.endsWith(`, ${place.name}`) && isAt(place, pin))?.place;
+
 /** Without capitals, accents, and punctuation. */
-function wordsIn(text: string): string[] {
+export function wordsIn(text: string): string[] {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }

@@ -1,7 +1,7 @@
 import { expect, type Page, type Request } from "@playwright/test";
-import type { Suggestion } from "@/rules/place-search";
+import type { Spot, Suggestion } from "@/rules/place-search";
 import type { Point } from "@/rules/places";
-import { readTrip } from "@/rules/trip-address";
+import { readPoint, readTrip } from "@/rules/trip-address";
 
 /** The field for the end of the trip that is not the campus. */
 export const placeField = (page: Page) => page.getByLabel(/^Where (to|from)\?$/);
@@ -43,7 +43,8 @@ export async function dragPin(page: Page, place: string, right: number, down: nu
 
 /** Presses the button of the form, and returns the request that this sends. Nothing if the form is not complete. */
 async function submit(page: Page, isWanted: (request: Request) => boolean) {
-  const request = page.waitForRequest(isWanted, { timeout: 500 }).catch(() => null);
+  // After the pin was moved, the form waits for the name of the spot.
+  const request = page.waitForRequest(isWanted, { timeout: 1_000 }).catch(() => null);
   await page.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
   return request;
 }
@@ -68,10 +69,11 @@ export async function holdForms(page: Page) {
   await page.route("**/api/groups", (route) => route.fulfill({ status: 409, json: { message: "Not saved" } }));
 }
 
-/** Answers instead of the map service, with an empty map. The pin works the same on it. */
+/** Answers instead of the map service, with an empty map. The pin works the same on it, but nobody knows what is there. */
 export async function showEmptyMap(page: Page) {
   const layers = [{ id: "background", type: "background", paint: { "background-color": "#f4f0e6" } }];
   await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: { version: 8, sources: {}, layers } }));
+  await answerSpots(page, () => null);
 }
 
 /** Answers instead of the place search. */
@@ -80,4 +82,19 @@ export async function answerSearches(page: Page, answer: (text: string) => Sugge
     const text = new URL(route.request().url()).searchParams.get("text")!;
     await route.fulfill({ json: { places: await answer(text) } });
   });
+}
+
+/** Answers instead of the place search when a pin was moved. Without an answer, the service knows nothing there. */
+export async function answerSpots(page: Page, answer: (point: Point) => Partial<Spot> | null | Promise<Partial<Spot> | null>) {
+  await page.route("**/api/places/spot?*", async (route) => {
+    const found = await answer(readPoint(new URL(route.request().url()).searchParams.get("at")!)!);
+    await route.fulfill({ json: { spot: found && { landmark: "", road: "", address: "", ...found } } });
+  });
+}
+
+/** Moves the pin by this many steps of 50 pixels, which are about 82 metres each. */
+export async function pushPin(page: Page, place: string | RegExp, key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown", steps: number) {
+  await page.getByRole("application", { name: /^Pin/ }).focus();
+  for (let count = 0; count < steps; count++) await page.keyboard.press(`Shift+${key}`);
+  await expect(placeField(page)).toHaveValue(place);
 }

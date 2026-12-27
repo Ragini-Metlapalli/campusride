@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { like, sql } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { GET as placesRoute } from "@/app/api/places/route";
+import { GET as spotRoute } from "@/app/api/places/spot/route";
 import { env } from "@/env";
 import { findCommonPlaces } from "@/rules/common-places";
 import { placeInput } from "@/rules/places";
@@ -56,6 +57,10 @@ function search(text: string | undefined, { cookie = priya, address = newAddress
   const query = text === undefined ? "" : `?${new URLSearchParams({ text })}`;
   return placesRoute(request(`/api/places${query}`, { headers: { cookie, "x-forwarded-for": address } }));
 }
+
+/** Asks what is at a point, the way the form does it after someone has moved the pin. */
+const askSpot = (at: string, { cookie = priya, address = newAddress() } = {}) =>
+  spotRoute(request(`/api/places/spot?${new URLSearchParams({ at })}`, { headers: { cookie, "x-forwarded-for": address } }));
 
 /** The status of an answer, and what it says. */
 const outcome = async (response: Response) => [response.status, (await response.json()).message];
@@ -379,3 +384,59 @@ test.each(["hosur", "mysuru junction", "chennai airport", "krishnagiri", "xyz"])
   "%j is not a common place, so the place search is asked",
   (text) => expect(findCommonPlaces(text)).toEqual([]),
 );
+
+test("REQ-3: for a pin that was moved, the server says what is there", async () => {
+  provider.mockImplementation(async () => answerWith({ ...station, name: "Rail\u200b Museum  Parking", place_id: "51" }));
+  const response = await askSpot("12.3163,76.6446");
+  expect(response.headers.get("cache-control")).toBe("private, max-age=300");
+  expect(await response.json()).toEqual({
+    spot: { landmark: "Rail Museum Parking", road: "JLB Road", address: "JLB Road, Medar Block" },
+  });
+  // One question, about exactly this point.
+  expect(provider).toHaveBeenCalledTimes(1);
+  const { pathname, searchParams } = new URL(String(provider.mock.calls[0]![0]));
+  expect(pathname).toMatch(/\/reverse$/);
+  expect([searchParams.get("lat"), searchParams.get("lon")]).toEqual(["12.3163", "76.6446"]);
+});
+
+test.each([
+  ["without a road", { street: undefined }, "Medar Block, Mysuru"],
+  ["with only a town", { street: undefined, suburb: undefined }, "Mysuru"],
+  ["with only a landmark", { street: undefined, suburb: undefined, city: undefined }, "Mysuru Junction"],
+  ["if the area is called like the road", { suburb: "JLB Road" }, "JLB Road, Mysuru"],
+  ["if it is too long", { street: "R".repeat(80), suburb: "A".repeat(80) }, "R".repeat(80)],
+  ["if nobody could read a part of it", { street: `Road${"\u0301".repeat(9)}` }, "Medar Block, Mysuru"],
+])("the address of a spot %s", async (_, changes, address) => {
+  provider.mockImplementation(async () => answerWith({ ...station, ...changes }));
+  expect((await (await askSpot("12.3163,76.6446")).json()).spot.address).toBe(address);
+});
+
+test("a spot that nobody knows has no name, and that is not a mistake", async () => {
+  provider.mockImplementation(async () => answerWith());
+  expect(await (await askSpot("12.3163,76.6446")).json()).toEqual({ spot: null });
+  expect(log).not.toHaveBeenCalled();
+});
+
+test("when the service is down, the answer says so, and nobody sees the key", async () => {
+  provider.mockImplementation(async (address) => {
+    throw new Error(`No connection to ${address}`);
+  });
+  expect(await outcome(await askSpot("12.3163,76.6446"))).toEqual([503, "We couldn’t look up this spot. Give it a name yourself."]);
+  expect(log).toHaveBeenCalledTimes(1);
+  expect(log.mock.calls.join()).not.toContain(env.GEOAPIFY_API_KEY);
+});
+
+test("signed out, or with a point that does not exist, nothing is looked up, and nothing counts", async () => {
+  expect((await askSpot("12.3163,76.6446", { cookie: "" })).status).toBe(401);
+  for (const at of ["", "12.3", "12.3,", "abc,def", "91,77", "12,181", "12.3,76.6,1", "1e1,2"]) expect((await askSpot(at)).status, at).toBe(400);
+  expect(provider).not.toHaveBeenCalled();
+  expect(await db.$count(attempts)).toBe(0);
+});
+
+test("ISSUE-19: moving the pin counts as a search, so nobody can use up the searches of everyone with it", async () => {
+  for (let count = 1; count <= perStudentPerMinute; count++) {
+    expect((await (count % 2 ? askSpot("12.3163,76.6446") : search("mysuru"))).status, `question ${count}`).toBe(200);
+  }
+  expect((await askSpot("12.3163,76.6446")).status).toBe(429);
+  expect((await search("mysuru")).status).toBe(429);
+});

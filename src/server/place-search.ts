@@ -1,8 +1,9 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { z } from "zod";
 import { env } from "@/env";
-import type { Suggestion } from "@/rules/place-search";
-import { distanceKm, isOnCampus, placeInput } from "@/rules/places";
+import type { Spot, Suggestion } from "@/rules/place-search";
+import { distanceKm, isOnCampus, placeInput, type Point } from "@/rules/places";
+import { isReadable } from "@/rules/text";
 import { settings } from "@/settings";
 import { reasonOf } from "./reason-of";
 
@@ -52,6 +53,25 @@ export async function searchPlaces(typed: string) {
   return { places, isByCampus };
 }
 
+/**
+ * What is at a point on the map, for a pin that someone has moved. "isDown" means that the service did not answer, and
+ * without a "spot", it knows nothing there.
+ */
+export async function findSpot({ latitude, longitude }: Point): Promise<{ spot: Spot | null; isDown?: boolean }> {
+  const question = { lat: String(latitude), lon: String(longitude), limit: "1" };
+  const answer = await askGeoapify("reverse", question, AbortSignal.timeout(2_500)).catch(report);
+  if (!answer) return { spot: null, isDown: true };
+  return { spot: answer[0] ? toSpot(answer[0]) : null };
+}
+
+function toSpot({ name, street, suburb, city }: GeoapifyPlace): Spot {
+  const [landmark = "", road = "", area = "", town = ""] = [name, street, suburb, city].map(tidy).map((part) => (isReadable(part) ? part : ""));
+  // The road and the area, or the area and the town. More would not fit into the field of a phone.
+  const parts = [...new Set([road, area, town])].filter(Boolean).slice(0, 2);
+  const address = parts.join(", ");
+  return { landmark, road, address: (address.length > text.maxPlaceName ? parts[0] : address) || landmark };
+}
+
 /** Once there is an answer, nobody should wait long for the others, which only add to it. */
 async function aLittleMoreTime(): Promise<never> {
   await wait(1_500);
@@ -68,25 +88,27 @@ function askWithin(milliseconds: number, typed: string) {
   const signal = AbortSignal.timeout(milliseconds);
   const here = `${campus.longitude},${campus.latitude}`;
 
-  return async (kind: "search" | "autocomplete", more: Record<string, string> = {}) => {
-    const question = new URLSearchParams({
+  return (kind: "search" | "autocomplete", more: Record<string, string> = {}) => {
+    const question = {
       text: typed,
-      format: "json",
-      lang: "en",
       filter: `circle:${here},${group.furthestPlaceKm * 1000}`,
       bias: `proximity:${here}`,
       // Far more than are shown. With only ten, the airport is not even among the answers for "airport".
       limit: "20",
       ...more,
-      apiKey: env.GEOAPIFY_API_KEY,
-    });
-    const response = await fetch(`https://api.geoapify.com/v1/geocode/${kind}?${question}`, { signal });
-    if (!response.ok) throw new Error(`Geoapify answered with ${response.status}.`);
-
-    const answer = geoapifyAnswer.safeParse(await response.json());
-    if (!answer.success) throw new Error("Geoapify’s answer has an unknown form.");
-    return answer.data.results;
+    };
+    return askGeoapify(kind, question, signal);
   };
+}
+
+async function askGeoapify(kind: "search" | "autocomplete" | "reverse", question: Record<string, string>, signal: AbortSignal) {
+  const params = new URLSearchParams({ ...question, format: "json", lang: "en", apiKey: env.GEOAPIFY_API_KEY });
+  const response = await fetch(`https://api.geoapify.com/v1/geocode/${kind}?${params}`, { signal });
+  if (!response.ok) throw new Error(`Geoapify answered with ${response.status}.`);
+
+  const answer = geoapifyAnswer.safeParse(await response.json());
+  if (!answer.success) throw new Error("Geoapify’s answer has an unknown form.");
+  return answer.data.results;
 }
 
 function toSuggestions(found: GeoapifyPlace[]) {

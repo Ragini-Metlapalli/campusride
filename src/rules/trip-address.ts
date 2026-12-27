@@ -58,11 +58,11 @@ export function readTrip(params: Params): TripDraft {
 }
 
 /** Six decimals are about 10 cm, which is more precise than any pin. */
-function writePoint({ latitude, longitude }: Point) {
+export function writePoint({ latitude, longitude }: Point) {
   return [latitude, longitude].map((degrees) => Number(degrees.toFixed(6))).join(",");
 }
 
-function readPoint(text: string): Point | null {
+export function readPoint(text: string): Point | null {
   const [, latitude, longitude] = /^(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(text) ?? [];
   return latitude && longitude ? { latitude: Number(latitude), longitude: Number(longitude) } : null;
 }

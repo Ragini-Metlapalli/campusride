@@ -223,6 +223,19 @@ This document records important product and technical decisions: the alternative
 - **Trade-off:** the documents and the site use different words for the same thing. The documents need exact terms, and a student should not have to learn any.
 - **Affects:** every page and notification
 
+### DEC-27: The name of a place follows its pin
+
+- **Status:** Approved on 28 December 2026 by the owner, who had moved the pin in a test on a phone, seen that the name did not change, and asked that the two always fit together.
+- **Problem:** the pin of a place could be moved any distance, and the place kept the name that was chosen first. So a ride called "Kempegowda International Airport" could be in another town. A search for the airport did not find it.
+- **Options:**
+  - Look up what is at the new spot. While the pin is still at the place, put it in front of the known name, such as "Terminal 2, Kempegowda International Airport". Further away, use the road and the area (chosen). Until the answer is there, or if there is none, the name says how far away the spot is, such as "5 km from Kempegowda International Airport". So the name is right from the first moment, and almost nobody has to wait or to type one.
+  - Always use the name of what is next to the pin: exact, but at the airport this can be "Starbucks", and nobody looks for a ride to a café.
+  - Keep the pin close to its place: simpler, but then nobody can use the map to choose a spot whose name they do not know.
+- **Why up to half the search distance:** two students who both go to "the airport" are then never further apart than a search reaches, wherever each of them has put the pin. So they always find each other. A test tries this with thousands of random pairs.
+- **When a ride is edited:** the form only knows the saved name. One with a comma, such as "100 Feet Road, Indiranagar", counts as an address, and makes way for the new one. Every other name counts as a place that people know.
+- **Cost:** every move asks the place search one question, and counts as a search. Some names in the open map data are unusual, such as "Restricted Lane".
+- **Affects:** REQ-3, REQ-4
+
 ## Technical decisions
 
 ### DEC-15: Technology

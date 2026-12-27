@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { noConnection } from "@/messages";
 import { bookingPath, cancelPath, changePath, groupPath, leavePath, NOTIFICATIONS_PATH, removePath, switchPath, TRIPS_PATH } from "@/rules/paths";
 import { day, formatLongDay, hour, minute, toIndianTime } from "@/rules/time";
+import { draftOf } from "@/rules/trip-address";
 import { db } from "@/server/db";
 import { formerMembers, groups, requests, users } from "@/server/db/schema";
 import { askToJoin, createGroup, joinGroup } from "@/server/groups";
@@ -13,7 +14,7 @@ import { test } from "../steps/devices";
 import { expectToFit } from "../steps/fit";
 import { ask, bookingStatus, chooseBooking, join, memberOf, openResults, resetGroups, tripAt } from "../steps/groups";
 import { person } from "../steps/people";
-import { placeField } from "../steps/places";
+import { answerSpots, placeField, pushPin } from "../steps/places";
 import { pressAsSoonAs, tapImpatiently } from "../steps/taps";
 import { nextUpdate } from "../steps/updates";
 
@@ -220,6 +221,71 @@ test("TEST-57: an organiser who is alone changes the time, the place, the seats,
   // Back does not lead to a form with old values.
   await meera.goBack();
   await expect(meera).not.toHaveURL(changePath(groupId));
+});
+
+test("TEST-113: whoever moves the pin of their ride changes its place, and others find it under the name that it has then", async ({ as }) => {
+  const airport = "Kempegowda International Airport";
+  const [meera, priya] = [await as("Meera"), await as("Priya")];
+  const groupId = await groupOf([]);
+  const results = async () => {
+    await openResults(priya, draftOf(tripAt(40 * day)));
+    return priya.getByRole("listitem").filter({ hasText: "Meera Iyer" });
+  };
+
+  // Still at the airport: the name says where exactly, and a search for the airport finds the ride.
+  await answerSpots(meera, () => ({ landmark: "Terminal 2" }));
+  await meera.goto(changePath(groupId));
+  await pushPin(meera, `Terminal 2, ${airport}`, "ArrowRight", 6);
+  await button(meera, "Save").click();
+  await expect(heading(meera, `Ride to Terminal 2, ${airport}`)).toBeVisible();
+  await expect(await results()).toContainText("500 m from where you’re going");
+
+  // Far away from it: another name, and nobody who wants to go to the airport gets this ride.
+  await answerSpots(meera, () => ({ address: "B B Road, Devanahalli" }));
+  await meera.goto(changePath(groupId));
+  await pushPin(meera, "B B Road, Devanahalli", "ArrowLeft", 40);
+  await button(meera, "Save").click();
+  await expect(heading(meera, "Ride to B B Road, Devanahalli")).toBeVisible();
+  expect((await saved(groupId)).placeName).toBe("B B Road, Devanahalli");
+  await expect(await results()).toHaveCount(0);
+});
+
+test("TEST-113: for a place that is not a common one, the name follows the pin as well", async ({ as }) => {
+  const meera = await as("Meera");
+  const mall = { name: "Phoenix Marketcity", latitude: 12.9973, longitude: 77.6963 };
+  const groupId = await groupOf([], { place: mall });
+  const spot = { landmark: "Gate 3", address: "Whitefield Road, Mahadevapura" };
+  for (const name of [`Gate 3, ${mall.name}`, spot.address]) {
+    await answerSpots(meera, () => spot);
+    await meera.goto(changePath(groupId));
+    await pushPin(meera, name, "ArrowRight", 5);
+    await button(meera, "Save").click();
+    await expect(heading(meera, `Ride to ${name}`)).toBeVisible();
+    expect((await saved(groupId)).placeName).toBe(name);
+  }
+});
+
+test("Save before the name is there: the ride gets the one that can be seen, and the reason for a no stays", async ({ as }) => {
+  const meera = await as("Meera");
+  const groupId = await groupOf([]);
+  await answerSpots(meera, async () => {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    return { address: "B B Road, Devanahalli" };
+  });
+  await meera.goto(changePath(groupId));
+  const no = "You already have a ride around that time.";
+  await meera.route("**/api/groups/*/change", (route) => route.fulfill({ status: 409, json: { message: no } }));
+  await meera.getByRole("application", { name: /^Pin/ }).focus();
+  for (let steps = 0; steps < 14; steps++) await meera.keyboard.press("Shift+ArrowLeft");
+  await meera.waitForTimeout(400);
+  await button(meera, "Save").click();
+  await expect(meera.getByText(no)).toBeVisible();
+  await meera.waitForTimeout(1_000);
+  await expect(meera.getByText(no)).toBeVisible();
+
+  await meera.unroute("**/api/groups/*/change");
+  await button(meera, "Save").click();
+  await expect(heading(meera, "Ride to 1.1 km from Kempegowda International Airport")).toBeVisible();
 });
 
 test("TEST-61 and TEST-62: what is wrong is said next to its field, and the form keeps the input", async ({ as }) => {

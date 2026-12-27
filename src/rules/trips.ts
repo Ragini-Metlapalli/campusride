@@ -5,6 +5,7 @@ import {
   circlesOverlap,
   distanceKm,
   formatDistance,
+  isMoved,
   placeInput,
   searchCircle,
   type Place,
@@ -130,9 +131,9 @@ export function dayOfResult(departsAt: Date, wantedAt: Date, now: Date) {
   };
 }
 
-/** Nothing if it is the same spot, because nobody sets a pin more precisely than this. */
+/** Nothing if it is the same spot. */
 function away(km: number, from: string) {
-  return km < 0.05 ? undefined : `${formatDistance(km)} from ${from}`;
+  return isMoved(km) ? `${formatDistance(km)} from ${from}` : undefined;
 }
 
 /** The end of the last day that can be chosen, so that a form can offer that day as a whole. */

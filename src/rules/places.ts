@@ -29,6 +29,15 @@ export function distanceKm(from: Point, to: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y) / ((a.scale + b.scale) / 2);
 }
 
+/**
+ * Whether a pin is still at a place, so that it can be called like it. That is half the search distance. So two
+ * students who both go to "the airport" find each other, wherever each of them has put the pin (REQ-3).
+ */
+export const isAt = (place: Point, pin: Point) => distanceKm(place, pin) <= search.distanceKm / 2;
+
+/** Nobody sets a pin more precisely than this. */
+export const isMoved = (km: number) => km >= 0.05;
+
 /** For example "300 m" or "1.2 km". */
 export function formatDistance(km: number) {
   const metres = Math.round(km * 20) * 50;
@@ -59,6 +68,9 @@ const point = (message: string) => ({
   latitude: z.number(message).min(-85, message).max(85, message),
   longitude: z.number(message).min(-180, message).max(180, message),
 });
+
+/** Any point on the map. */
+export const pointInput = z.object(point(noPlace), noPlace);
 
 /** The place at the other end of the trip, as a form or a request sends it. */
 export const placeInput = z

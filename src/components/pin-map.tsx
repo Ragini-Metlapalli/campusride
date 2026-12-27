@@ -57,7 +57,12 @@ export function PinMap({
     };
   }, [hasFailed]);
 
-  useEffect(() => map?.setPin(pin), [map, pin]);
+  const { latitude, longitude } = pin ?? {};
+  // Only when the position changes. The name of the place can come while someone is dragging the pin again.
+  useEffect(
+    () => map?.setPin(latitude === undefined || longitude === undefined ? null : { latitude, longitude }),
+    [map, latitude, longitude],
+  );
 
   return (
     <div

@@ -64,7 +64,7 @@ These values are starting points. The rest of this document refers to them by na
 | Signed-in time | 7 days since the last visit |
 | Sign-in attempts | 20 a minute from one network address, successful ones included. The same for signing up |
 | Sign-up | A name of up to 50 characters, an email address of up to 254, and a password of 8 to 128 |
-| Place search | Starts at 3 letters. 30 searches a minute and 200 a day for each student. 100 a minute and 700 a day from one network address, however many students share it |
+| Place search | Starts at 3 letters. Moving a pin counts as a search. 30 searches a minute and 200 a day for each student. 100 a minute and 700 a day from one network address, however many students share it |
 
 ## MVP scope
 
@@ -117,6 +117,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 - The student picks "from campus" or "to campus", and enters the place at the other end, a date, and a time.
 - Typing shows suggestions. The most common places, such as the airport and the stations, appear at once ([DEC-22](DECISIONS.md#dec-22-a-built-in-list-of-common-places)). Choosing a suggestion puts a pin on a map. The pin can be dragged, and its final position is what counts.
+- The name of the place follows the pin ([DEC-27](DECISIONS.md#dec-27-the-name-of-a-place-follows-its-pin)). Up to half the search distance from the chosen place, its name stays, and what is next to the pin stands in front of it, such as "Terminal 2, Kempegowda International Airport". Further away, the place is called like the road and the area there. The form also says how far the pin was moved. Until the name of the new spot is there, or if nobody knows one, the place is called by its distance, such as "5 km from Kempegowda International Airport". Whoever sets the pin by hand and types a name for the place keeps that name, unless it is the name of a common place. The student only has to type a name if nobody knows the spot and there is nothing to measure the distance from, for example for a pin that was set by hand without a name.
 - The campus end of a trip is the campus. Someone who starts a group can move the spot where it meets within the campus area, for example to a gate or a hostel. A search always counts from the centre of the campus ([DEC-24](DECISIONS.md#dec-24-only-an-organiser-chooses-the-exact-spot-on-campus)). An info button explains this. The place at the other end must be outside the campus area.
 - If place search is unavailable, the student can place the pin by hand and name the place. If it only finds places in the campus area, the page says that they are too close.
 - The place has to be chosen from the suggestions or set with the pin. Typed text alone is not enough. The place cannot be further away than the limit for the furthest place.
