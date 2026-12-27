@@ -1,4 +1,4 @@
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { noConnection } from "@/messages";
 import { settings } from "@/settings";
 import { person } from "../steps/people";
@@ -8,10 +8,10 @@ const priya = person("Priya");
 const home = { name: "Where are you going?" };
 const profile = { name: "Your profile" };
 
-test("TEST-1: still signed in after closing the browser, until signing out", async ({ baseURL }, testInfo) => {
+test("TEST-1: still signed in after closing the browser, until signing out", async ({ baseURL, playwright, browserName }, testInfo) => {
   // A browser that keeps its data in a folder, like the one people use every day.
   const folder = testInfo.outputPath("browser");
-  const openBrowser = () => chromium.launchPersistentContext(folder, { baseURL });
+  const openBrowser = () => playwright[browserName].launchPersistentContext(folder, { baseURL });
 
   let browser = await openBrowser();
   let page = browser.pages()[0]!;

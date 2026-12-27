@@ -281,8 +281,11 @@ test.describe("the bell and the notifications", () => {
     await ananya.goto("/profile");
     await expect(bell(ananya)).toHaveAccessibleName("Notifications");
     await tell(9);
-    await ananya.clock.runFor(10_000);
-    await expect(bell(ananya)).toHaveAccessibleName("Notifications, 9 new");
+    // The page only asks once its code has started. On a busy computer, the clock can move on before that.
+    await expect(async () => {
+      await ananya.clock.runFor(10_000);
+      await expect(bell(ananya)).toHaveAccessibleName("Notifications, 9 new", { timeout: 1_000 });
+    }).toPass();
     await expect(bell(ananya)).toHaveText(/new9$/);
   });
 
@@ -302,9 +305,11 @@ test.describe("the bell and the notifications", () => {
     await ananya.goto(NOTIFICATIONS_PATH);
     await expect(ananya.getByText("New:")).toHaveCount(1);
     await tell(1);
-    await ananya.clock.runFor(10_000);
     // Both are marked: the one from before, and the one that has just arrived.
-    await expect(ananya.getByText("New:")).toHaveCount(2);
+    await expect(async () => {
+      await ananya.clock.runFor(10_000);
+      await expect(ananya.getByText("New:")).toHaveCount(2, { timeout: 1_000 });
+    }).toPass();
     await expect.poll(() => countUnread(person("Ananya").id)).toBe(0);
     await ananya.goto("/profile");
     await expect(ananya.getByRole("heading", { name: "Your profile" })).toBeVisible();

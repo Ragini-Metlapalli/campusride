@@ -15,7 +15,7 @@
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc",
     "test": "vitest run",
-    "test:browser": "playwright test",
+    "test:browser": "playwright test --project=computer --project=phone",
     "db:start": "docker compose --env-file .env.local up --detach --wait",
     "db:stop": "docker compose --env-file .env.local stop",
     "db:generate": "drizzle-kit generate",

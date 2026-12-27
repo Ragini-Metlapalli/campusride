@@ -56,7 +56,10 @@ export async function chosenPlace(page: Page) {
 
 /** The spot on campus that the form for a new group holds at the moment. */
 export async function campusPoint(page: Page): Promise<Point> {
-  return (await submit(page, (sent) => sent.url().endsWith("/api/groups")))!.postDataJSON().campusPoint;
+  const request = (await submit(page, (sent) => sent.url().endsWith("/api/groups")))!;
+  // Until the answer is there, the form ignores the next press. When it comes, the page scrolls to the message.
+  await expect(page.getByRole("button", { name: "Create ride" })).toBeEnabled();
+  return request.postDataJSON().campusPoint;
 }
 
 /** Keeps the forms open: a search gets no answer, and a new group is not saved. */

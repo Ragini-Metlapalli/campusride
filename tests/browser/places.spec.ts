@@ -167,14 +167,15 @@ test("TEST-13: the place is where the pin was dropped, and keeps its name", asyn
   await choosePlace(page, "mysuru j", mysuru.name);
   await expectPlace(page, mysuru.name, mysuru);
 
-  await dragPin(page, mysuru.name, 120, -60);
-  await expectPlace(page, mysuru.name, shifted(mysuru, 120, -60));
-  await dragPin(page, mysuru.name, -200, 90);
-  await expectPlace(page, mysuru.name, shifted(mysuru, -80, 30));
+  // Not over the zoom buttons, which are close on the small map of a phone. A mouse would lose the pin there.
+  await dragPin(page, mysuru.name, -120, -60);
+  await expectPlace(page, mysuru.name, shifted(mysuru, -120, -60));
+  await dragPin(page, mysuru.name, 200, 90);
+  await expectPlace(page, mysuru.name, shifted(mysuru, 80, 30));
 
   // A click on the pin itself changes nothing. A click on the map brings the pin there.
   await pinOf(page, mysuru.name).click();
-  await expectPlace(page, mysuru.name, shifted(mysuru, -80, 30));
+  await expectPlace(page, mysuru.name, shifted(mysuru, 80, 30));
   await clickMap(page, mysuru.name, 40, 50);
   await expectPlace(page, mysuru.name, shifted(mysuru, 40, 50));
 });
@@ -185,7 +186,7 @@ test("TEST-13: a new group is saved where the pin was dropped, and still is afte
   await page.getByText("To campus").click();
   await choosePlace(page, "mysuru j", mysuru.name);
   await expect(pinOf(page, mysuru.name)).toBeVisible();
-  await dragPin(page, mysuru.name, 120, -60);
+  await dragPin(page, mysuru.name, -120, -60);
 
   await page.unrouteAll();
   await showEmptyMap(page);
@@ -198,7 +199,7 @@ test("TEST-13: a new group is saved where the pin was dropped, and still is afte
 
   const [saved] = await db.select().from(groups).where(eq(groups.placeName, mysuru.name));
   const position = { latitude: saved!.placeLatitude, longitude: saved!.placeLongitude };
-  expect(distanceKm(position, shifted(mysuru, 120, -60))).toBeLessThan(0.005);
+  expect(distanceKm(position, shifted(mysuru, -120, -60))).toBeLessThan(0.005);
 });
 
 test("a pin that is released next to the map stays where it was dropped, and does not stick to the mouse", async ({ page }) => {
@@ -396,7 +397,7 @@ test("the list works with the keyboard, and says what is highlighted", async ({ 
   expect((await chosenPlace(page))?.name).toBe("Kempegowda Bus Station");
 });
 
-test("in a search, the campus is simply there, and an info button explains the rest", async ({ page }) => {
+test("in a search, the campus is simply there, and an info button explains the rest", async ({ page, isMobile }) => {
   const campus = page.getByRole("group", { name: "From" });
   await expect(campus.getByText("IIIT Bangalore")).toBeVisible();
   await expect(campus.getByRole("button")).toHaveCount(1);
@@ -404,10 +405,13 @@ test("in a search, the campus is simply there, and an info button explains the r
   const [button, text] = [campus.getByRole("button", { name: "About the spot on campus" }), campus.getByRole("tooltip")];
   await expect(button).toHaveAccessibleDescription(/up to 2 km away/);
   await expect(text).toBeHidden();
-  await button.hover();
-  await expect(text).toBeVisible();
-  await page.mouse.move(0, 0);
-  await expect(text).toBeHidden();
+  // A phone has no mouse. There, a tap opens it, see "a tap opens the explanation" below.
+  if (!isMobile) {
+    await button.hover();
+    await expect(text).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(text).toBeHidden();
+  }
 
   // With the keyboard, it opens when the button is reached, and Escape closes it.
   await page.getByRole("radio", { name: "From campus" }).focus();
@@ -478,7 +482,7 @@ test.describe("on a phone", () => {
     await expect(text).toBeHidden();
   });
 
-  /** Moves one finger over the screen. */
+  /** Moves one finger over the screen. Only Chromium can imitate that, so these tests are left out in other browsers. */
   async function swipe(page: Page, x: number, y: number, right: number, down: number) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
@@ -500,7 +504,8 @@ test.describe("on a phone", () => {
     await expect(page.getByText("Choose a place from the list, or set the pin on the map.")).toBeVisible();
   });
 
-  test("when a finger drags the pin beyond the edge of the map, the map follows", async ({ page }) => {
+  test("when a finger drags the pin beyond the edge of the map, the map follows", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium");
     await choosePlace(page, "airport", airport);
     await pinOf(page, airport).scrollIntoViewIfNeeded();
     const [start, pin] = [(await chosenPlace(page))!, (await pinOf(page, airport).boundingBox())!];
@@ -509,7 +514,8 @@ test.describe("on a phone", () => {
     await expect(pinOf(page, airport)).toBeInViewport();
   });
 
-  test("one finger scrolls past the map, and moves the pin when it starts on the pin", async ({ page }) => {
+  test("one finger scrolls past the map, and moves the pin when it starts on the pin", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium");
     const scrolled = () => page.evaluate(() => window.scrollY);
 
     await choosePlace(page, "airport", airport);

@@ -176,10 +176,11 @@ test("a place that has been chosen is not searched for again", async ({ page }) 
   expect(asked).toHaveLength(1);
 });
 
-test("nothing covers the explanation behind the info button", async ({ page }) => {
+test("nothing covers the explanation behind the info button", async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await openForm(page);
-  await page.getByRole("button", { name: "About the spot on campus" }).hover();
+  const button = page.getByRole("button", { name: "About the spot on campus" });
+  await (isMobile ? button.tap() : button.hover());
   const text = page.getByRole("tooltip");
   await expect(text).toBeVisible();
   // From its first line to its last one, the text itself is on top.
@@ -216,7 +217,8 @@ test("the arrow keys move the pin, and neither the map nor the page", async ({ p
   await page.keyboard.press("ArrowDown");
   await page.waitForTimeout(600);
   const now = (await pin.boundingBox())!;
-  expect([now.x - x, now.y - y].map(Math.round)).toEqual([10, 10]);
+  // The pin is drawn at a whole pixel, so it can be one off if the map has an odd width.
+  for (const moved of [now.x - x, now.y - y]) expect(Math.abs(moved - 10)).toBeLessThanOrEqual(1);
 });
 
 test("a part of the map that does not arrive only leaves a gap", async ({ page }) => {

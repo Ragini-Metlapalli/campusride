@@ -24,5 +24,10 @@ export default defineConfig({
     { name: "sign in", testMatch: "sign-in.setup.ts" },
     { name: "computer", use: devices["Desktop Chrome"], dependencies: ["sign in"] },
     { name: "phone", use: devices["Pixel 7"], dependencies: ["sign in"], testMatch: "pages.spec.ts" },
+    // Not part of "npm run check", because they take as long again, and need another download each. WebKit is the
+    // engine of Safari. It takes longer to measure a page, so its tests get more time.
+    { name: "firefox", use: devices["Desktop Firefox"], dependencies: ["sign in"] },
+    { name: "safari", use: devices["Desktop Safari"], dependencies: ["sign in"], timeout: 60_000 },
+    { name: "iphone", use: devices["iPhone 15"], dependencies: ["sign in"], timeout: 60_000 },
   ],
 });
