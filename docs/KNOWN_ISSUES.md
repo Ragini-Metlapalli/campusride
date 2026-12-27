@@ -87,7 +87,7 @@ Once everyone else has left or was removed, an organiser can change the time and
 
 ### ISSUE-27: Misuse cannot be reported yet
 
-Reports, the pages for an administrator, and suspending a student belong to [phase 5](IMPLEMENTATION_PLAN.md#phase-5-ready-for-real-students), which is not built. Until then, an administrator can only do what a student can, and also sees the names of the members in every group. Nobody can stop someone else's group or block an account. The only remedy is the demo data script, which deletes all accounts that users have created.
+Reports, the pages for an administrator, and suspending a student belong to [phase 5](IMPLEMENTATION_PLAN.md#phase-5-ready-for-real-students), which is not built. The owner decided on 27 December 2026 to leave them out for now ([DEC-14](DECISIONS.md#dec-14-what-an-administrator-can-do)). Until then, an administrator can only do what a student can, and also sees the names of the members in every group. Nobody can stop someone else's group or block an account. The only remedy is the demo data script, which deletes all accounts that users have created.
 
 ### ISSUE-28: On a slow connection, some taps seem to do nothing at first
 

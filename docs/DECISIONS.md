@@ -122,10 +122,11 @@ This document records important product and technical decisions: the alternative
 
 ### DEC-14: What an administrator can do
 
-- **Status:** Approved on 25 December 2026 by the owner.
+- **Status:** Approved on 25 December 2026 by the owner, who decided on 27 December 2026 to leave it out of the MVP (the first version).
 - **Problem:** real students can misuse the app, and someone has to be able to act.
 - **Options:** dismiss a report, disable a group, suspend a student, and lift a suspension (chosen), or disable groups only.
 - **Why:** this is the minimum that stops a repeat offender and can undo a mistake.
+- **Why later:** time is short, and on the demo site, students can find, join, change, and leave a group without it. Before real students use the app, it has to be there, so it belongs to [phase 5](IMPLEMENTATION_PLAN.md#phase-5-ready-for-real-students). Until then, nobody can stop someone else's group or block an account ([ISSUE-27](KNOWN_ISSUES.md#issue-27-misuse-cannot-be-reported-yet)).
 - **Affects:** REQ-19
 
 ### DEC-16: A separate copy for real students

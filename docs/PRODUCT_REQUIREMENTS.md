@@ -68,9 +68,9 @@ These values are starting points. The rest of this document refers to them by na
 
 ## MVP scope
 
-**In the MVP:** signing in with dummy accounts, signing up on the demo site, entering a trip with place search and a map, finding matching groups, creating and joining groups, which are either open (students join at once) or approval-based (the organiser decides), one group per journey, leaving and swapping groups, changing plans, booking status, phone numbers and WhatsApp chat between members, sharing a group on WhatsApp, an optional fare estimate, notifications, the My trips page, and reports that an administrator handles. Before real students are invited, there is also a separate copy of the site for them (REQ-1).
+**In the MVP:** signing in with dummy accounts, signing up on the demo site, entering a trip with place search and a map, finding matching groups, creating and joining groups, which are either open (students join at once) or approval-based (the organiser decides), one group per journey, leaving and swapping groups, changing plans, booking status, phone numbers and WhatsApp chat between members, sharing a group on WhatsApp, an optional fare estimate, notifications, and the My trips page. Before real students are invited, two more things are needed: reports that an administrator handles (REQ-19), and a separate copy of the site for these students (REQ-1).
 
-**Later, the most valuable first:** travel periods (REQ-22), email for urgent notifications, suggesting places that other students have used, sign-in with college accounts, women-only groups if students ask for them, and support for several colleges.
+**Later, the most valuable first:** travel periods (REQ-22), email for urgent notifications, suggesting places that other students have used, sign-in with college accounts, and women-only groups if students ask for them.
 
 **Left out on purpose:**
 
@@ -79,7 +79,7 @@ These values are starting points. The rest of this document refers to them by na
 | Booking a cab, payments, live or guaranteed fares | Cab apps already do this, and prices change all the time |
 | Chat | WhatsApp already does this well |
 | Live vehicle tracking | Not needed to find people to travel with |
-| Ratings and automatic dispute handling | Reports and an administrator are enough for one college |
+| Ratings and automatic dispute handling | Reports and an administrator will be enough for one college |
 | Calendar integration | Not needed to find or join a group |
 | Invite-only groups | The two joining types, open and approval-based, cover the need |
 
@@ -261,6 +261,8 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - A trip that was cancelled, or from which the student was removed, stays in the list until its departure, marked "Cancelled" or "Removed", so that nobody wonders where it went. Someone who left by themselves does not see it any more.
 
 ### REQ-19: Reports and administration
+
+Not in the MVP, but needed before real students use the site. See [DEC-14](DECISIONS.md#dec-14-what-an-administrator-can-do).
 
 - Any student can report a group, with a reason and an optional note. Members can also report another member. Someone who has left can report the group and name the person in the note.
 - Nobody can report themselves, or send a second report about the same group or person while their first one is open.
