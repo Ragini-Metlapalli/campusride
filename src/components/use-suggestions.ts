@@ -57,6 +57,6 @@ async function askServer(text: string, signal: AbortSignal): Promise<Answer> {
 
   const body = await response.json().catch(() => null);
   if (!response.ok || !body) return { places: [], message: body?.message ?? serverProblem };
-  if (body.places.length === 0) return { places: [], message: "We couldn’t find that. Try another name, or set the pin on the map." };
-  return { places: body.places };
+  const nothing = body.message ?? "We couldn’t find that. Try another name, or set the pin on the map.";
+  return { places: body.places, message: body.places.length === 0 ? nothing : undefined };
 }

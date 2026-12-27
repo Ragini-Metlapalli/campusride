@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { willBeTold } from "@/messages";
+import { cancelBookingToo, willBeTold } from "@/messages";
 import { closingTime, leavingTerms } from "@/rules/groups";
 import { formatMoment, inSentence } from "@/rules/time";
 import type { Trip } from "@/rules/trips";
@@ -54,11 +54,14 @@ export async function describeRides(
       const waiting = asking.filter(({ groupId }) => groupId === ride.id && now < closingTime(ride.departsAt));
       if (!next && waiting.length > 0) text += ` ${willBeTold(waiting.map(({ name }) => name))}`;
     }
-    const warning = {
+    let warning = {
       not_booked: "",
       booking: " Booking for your current ride has already started.",
       booked: " Your current ride is already booked.",
     }[booking];
+    // The same advice as on the page for leaving.
+    if (organiserId === studentId && !next && warning) warning = ` ${cancelBookingToo}`;
+    if (organiserId === studentId && next && booking === "booked") warning += ` Share the booking details with ${next.name} before you switch.`;
     return { id: ride.id, seen: leavingTerms({ booking, organiserId, members: members.length }, studentId), text: text + warning };
   });
 }

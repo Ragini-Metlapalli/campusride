@@ -6,8 +6,10 @@ import { distanceKm } from "@/rules/places";
 import { day, hour, minute, toIndianTime } from "@/rules/time";
 import { withTrip } from "@/rules/trip-address";
 import { createGroup, joinGroup } from "@/server/groups";
+import { cancelGroup } from "@/server/managing";
 import { memberOf, openResults, resetGroups, tripAt, tripTomorrow } from "../steps/groups";
 import { person, savedSession } from "../steps/people";
+import { nextUpdate } from "../steps/updates";
 import {
   answerSearches,
   chosenPlace,
@@ -110,10 +112,22 @@ test("below the results, Create a ride leads to the form, but not for a trip wit
   await expect(page.getByRole("link", { name: "Create a ride" })).toHaveCount(0);
 });
 
-test("a screen reader reads out that joining worked", async ({ page }) => {
+test("a screen reader says what has just happened to a ride: joining it, and its end", async ({ page }) => {
+  await page.clock.install();
   await page.goto(lateCab);
+  await expect(page.getByRole("button", { name: "Join this ride" })).toBeEnabled();
+  // It only reads out what changes in an element that was there before. When the page opens, there is no news yet.
+  const announcement = (await page.getByRole("main").getByRole("status").first().elementHandle())!;
+  expect(await announcement.textContent()).toBe("");
   await page.getByRole("button", { name: "Join this ride" }).click();
-  await expect(page.locator("[aria-live=polite]").getByRole("heading", { name: "You’re in!" })).toBeVisible();
+  await expect.poll(() => announcement.textContent()).toBe("You’re in! When someone else joins, you’ll see it here and in your notifications.");
+  await cancelGroup(person("Arjun").id, "demo-airport-after-midnight", [person("Meera").id, person("Priya").id]);
+  await nextUpdate(page, lateCab);
+  await expect(page.getByRole("heading", { name: "This ride was cancelled" })).toBeVisible();
+  expect(await announcement.evaluate((element) => element.isConnected && element.textContent)).toBe("This ride was cancelled.");
+  // Whoever reads the page from the top after that does not come across it a second time.
+  await page.clock.runFor(5_000);
+  await expect.poll(() => announcement.textContent()).toBe("");
 });
 
 test("the reason why joining failed is still there after the page has updated itself", async ({ page }) => {

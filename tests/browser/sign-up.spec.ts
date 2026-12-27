@@ -26,7 +26,7 @@ test("TEST-96: an email that is taken leads to signing in, and the form keeps wh
   await page.goto("/profile?from=link");
   await page.getByRole("link", { name: "Create an account" }).click();
   await signUp(page, { ...kiran, email: person("Rohan").email });
-  await expect(page.getByText("There’s already an account with this email. Please sign in instead.")).toBeVisible();
+  await expect(page.getByText("There’s already an account with this email. Sign in instead, or use a different email.")).toBeVisible();
   await expect(page.getByLabel("Name")).toHaveValue(kiran.name);
   await expect(page.getByLabel("Password")).toHaveValue(kiran.password);
 

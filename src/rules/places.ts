@@ -53,6 +53,7 @@ export function circlesOverlap(a: Circle, b: Circle) {
 
 const noPlace = "Choose a place from the list, or set the pin on the map.";
 const noCampusPoint = "Set the campus pin on the map.";
+export const byCampus = `That’s right by campus. Choose a place more than ${campus.areaKm} km away.`;
 
 const point = (message: string) => ({
   latitude: z.number(message).min(-85, message).max(85, message),
@@ -74,9 +75,7 @@ export const placeInput = z
     },
     noPlace,
   )
-  .refine((place) => !isOnCampus(place), {
-    error: `That’s right by campus. Choose a place more than ${campus.areaKm} km away.`,
-  })
+  .refine((place) => !isOnCampus(place), { error: byCampus })
   .refine((place) => distanceKm(place, campus) <= group.furthestPlaceKm, {
     error: `That’s too far away. Choose a place within ${group.furthestPlaceKm} km of campus.`,
   });

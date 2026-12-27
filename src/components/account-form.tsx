@@ -87,8 +87,10 @@ async function sendAccount(kind: Kind, form: FormData): Promise<string | undefin
     case 409:
       // For signing in, deliberately the same for a wrong address and a wrong password.
       return kind === "sign-in" ? "Incorrect email or password. Please try again." : answer.message;
-    case 429:
-      return `Too many attempts. Please try again in ${headers.get("x-retry-after") ?? 60} seconds.`;
+    case 429: {
+      const seconds = Number(headers.get("x-retry-after") ?? 60);
+      return `Too many attempts. Please try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+    }
     default:
       return serverProblem;
   }

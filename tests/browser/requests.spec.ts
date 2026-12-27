@@ -8,12 +8,14 @@ import { withTrip } from "@/rules/trip-address";
 import { db } from "@/server/db";
 import { groups, memberships, notifications, requests, users } from "@/server/db/schema";
 import { askToJoin, createGroup, joinGroup } from "@/server/groups";
+import { leaveGroup } from "@/server/leaving";
 import { approveRequest, rejectRequest, withdrawRequest } from "@/server/requests";
 import { settings } from "@/settings";
 import { test } from "../steps/devices";
-import { ask, dateIn, openGroup, openResults, resetGroups, tripAt, tripTomorrow } from "../steps/groups";
+import { ask, dateIn, memberOf, openGroup, openResults, resetGroups, tripAt, tripTomorrow } from "../steps/groups";
 import { bell } from "../steps/notifications";
 import { person } from "../steps/people";
+import { nextUpdate } from "../steps/updates";
 
 /*
  * Groups in which the organiser decides who joins (REQ-7), and notifications (REQ-17). The demo starts
@@ -42,7 +44,7 @@ test("TEST-29: a student asks to join, the organiser sees who it is and accepts,
   await expect(rohan.getByText(rules)).toContainText(`by ${formatMoment(fromIndianTime(dateIn(2), "16:45"), new Date())}, your`);
   await rohan.getByRole("button", { name: "Request to join" }).click();
   await expect(rohan.getByRole("heading", { name: "Request sent" })).toBeVisible();
-  await expect(rohan.getByText(/^We’ll let you know as soon as Karthik Reddy replies\./)).toBeVisible();
+  await expect(rohan.getByText(/^You’ll see Karthik Reddy’s reply here and in your notifications\./)).toBeVisible();
   // Until then, Rohan does not have a seat, and learns nothing about the others.
   await expect(rohan.getByRole("img", { name: "1 of 4 seats taken" })).toBeVisible();
   await expect(main(rohan).getByText("Arjun")).toHaveCount(0);
@@ -98,6 +100,28 @@ test("TEST-41: whoever is accepted in one of three groups stops waiting for the 
   await expect(rohan.getByRole("listitem").first()).toContainText("You have a seat now, so your requests to Divya Shetty and Farhan Ali were cancelled.");
 });
 
+test("a screen reader also says when a ride fills up while someone waits, and when a seat opens up again", async ({ as }) => {
+  const trip = tripAt(41 * day);
+  const id = await createGroup(person("Meera").id, { ...trip, joining: "approval", seats: 2 });
+  await askToJoin(person("Rohan").id, id);
+  const rohan = await as("Rohan");
+  await rohan.clock.install();
+  await rohan.goto(groupPath(id));
+  await expect(rohan.getByRole("heading", { name: "Request sent" })).toBeVisible();
+  const announcement = rohan.getByRole("main").getByRole("status").first();
+  await expect(announcement).toHaveText("");
+  await memberOf(id, "Priya", trip);
+  await nextUpdate(rohan, groupPath(id));
+  await expect(announcement).toHaveText("Request sent. This ride is full right now. If a seat opens up, Meera Iyer can still accept you.");
+  await leaveGroup(person("Priya").id, id);
+  await nextUpdate(rohan, groupPath(id));
+  await expect(announcement).toHaveText("Request sent. You’ll see Meera Iyer’s reply here and in your notifications.");
+  await rohan.getByRole("button", { name: "Cancel request" }).click();
+  await expect(announcement).toHaveText(
+    "Request cancelled. 1 seat left. This is the last seat, so the others will see your name and phone number as soon as you’re accepted.",
+  );
+});
+
 test("when the last seat is given away, others still wait, and can be accepted if a seat opens up", async ({ as }) => {
   const [rohan, priya, meera] = [await as("Rohan"), await as("Priya"), await as("Meera")];
   const id = await createGroup(person("Meera").id, { ...tripAt(40 * day), joining: "approval", seats: 2, fare: 1_000 });
@@ -109,6 +133,7 @@ test("when the last seat is given away, others still wait, and can be accepted i
   await meera.goto(groupPath(id));
   await meera.getByRole("button", { name: "Accept Rohan Mehta" }).click();
   await expect(meera.getByRole("heading", { name: "Your ride is full" })).toBeVisible();
+  await expect(meera.getByText("Book a cab or an auto in any app, and update the booking status below.", { exact: true })).toBeVisible();
   await expect(meera.getByText(noSeatForNow)).toBeVisible();
   await expect(meera.getByRole("button", { name: "Accept Priya Nair" })).toBeDisabled();
   await expect(meera.getByRole("button", { name: "Decline Priya Nair" })).toBeEnabled();
@@ -277,7 +302,7 @@ test("a request that appears where someone is about to press something else is n
   const id = await createGroup(person("Meera").id, { ...tripAt(40 * day), joining: "approval", seats: 4 });
   await meera.goto(groupPath(id));
   const share = meera.getByRole("link", { name: "Share on WhatsApp" });
-  await expect(meera.getByText("No requests yet. We’ll let you know when someone wants to join.")).toBeVisible();
+  await expect(meera.getByText("No requests yet. You’ll see new ones here and in your notifications.")).toBeVisible();
   await share.scrollIntoViewIfNeeded();
   // Meera wants to share the link. In that moment, two requests push the button down, and take its place.
   await share.evaluate((link) => {
@@ -520,7 +545,7 @@ test("someone who takes back a request can ask again, and someone who was declin
   await expect(rohan.getByRole("heading", { name: "Your request was declined" })).toBeVisible();
   // Nothing sounds as if he could still get in.
   await expect(rohan.getByText("About ₹700", { exact: true })).toBeVisible();
-  await expect(rohan.getByText(/including you|see their names/)).toHaveCount(0);
+  await expect(rohan.getByText(/including you|see everyone’s name/)).toHaveCount(0);
   await expect(rohan.getByRole("button", { name: "Request to join" })).toHaveCount(0);
   await expect(rohan.getByRole("heading", { name: "Other rides for this trip" })).toBeInViewport();
   await expect(asked).toContainText("Divya Shetty");
@@ -548,7 +573,7 @@ test("TEST-46: starting a group while requests wait asks first, and then ends th
   await expect(rohan.getByRole("heading", { name: "Others can join your ride" })).toBeVisible();
   // The organiser sees how others get in, before the first one asks.
   await expect(rohan.getByText("Share it with people going the same way.")).toBeVisible();
-  await expect(rohan.getByText("No requests yet. We’ll let you know when someone wants to join.")).toBeVisible();
+  await expect(rohan.getByText("No requests yet. You’ll see new ones here and in your notifications.")).toBeVisible();
 
   await rohan.goto(TRIPS_PATH);
   await expect(rohan.getByRole("listitem")).toHaveCount(2);

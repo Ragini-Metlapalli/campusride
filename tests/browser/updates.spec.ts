@@ -77,7 +77,7 @@ test("on a slow connection, only the new member appears, and everything else sta
 test("without a connection, the page stays as it is, says so, and catches up afterwards", async ({ context, page }) => {
   await watch(page);
   await context.setOffline(true);
-  await expect(page.getByText("You’re offline. We’ll update when you’re back.")).toBeVisible();
+  await expect(page.getByText("You’re offline. Check your connection.")).toBeVisible();
   await joinGroup(person("Priya").id, lateCab);
   await page.clock.runFor(35_000);
   expect(await report(page)).toEqual({ changes: [], partsLost: 0, scrolled: 150 });

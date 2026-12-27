@@ -209,7 +209,7 @@ test.describe("signed in", () => {
 
   test("nothing overlaps or sticks out at any width, also with a very long name", async ({ page }) => {
     // Many pages at five widths each, which takes long on a busy computer.
-    test.setTimeout(45_000);
+    test.slow();
     await resetGroups();
     const longName = "https://maps.example/".padEnd(settings.text.maxPlaceName, "a");
     // The longest name that someone can sign up with. Its first letter needs two characters.

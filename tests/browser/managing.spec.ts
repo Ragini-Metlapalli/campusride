@@ -284,7 +284,7 @@ test("someone joins while the organiser changes the time: the trip is locked, an
 });
 
 test("tapping Save again and again answers nobody who has asked to join", async ({ as }) => {
-  test.setTimeout(40_000);
+  test.slow();
   const meera = await as("Meera");
   const groupId = await groupOf(["Priya"], { fare: 500, joining: "approval" });
   for (const name of ["Rohan", "Arjun"]) await askToJoin(id(name), groupId);
@@ -577,9 +577,14 @@ test("a change that arrives by itself does not go unnoticed", async ({ as }) => 
   await rohan.goto(groupPath(groupId));
   await expect(button(rohan, "Join this ride")).toBeEnabled();
   await expect(rohan.getByText("This ride has just changed.")).toHaveCount(0);
+  // A screen reader only reads it out if its element was there before, and not taken out of the page while it was empty.
+  const card = main(rohan).locator("section", { has: button(rohan, "Join this ride") });
+  const notice = (await card.getByRole("status", { includeHidden: true }).elementHandle())!;
+  expect(await notice.evaluate((element) => getComputedStyle(element).display)).not.toBe("none");
   await changeGroup(id("Meera"), groupId, { fare: 1_200 });
   await rohan.clock.runFor(10_000);
   await expect(rohan.getByRole("status").filter({ hasText: "This ride has just changed. Check the new details." })).toBeVisible();
+  expect(await notice.textContent()).toBe("This ride has just changed. Check the new details.");
   await rohan.clock.runFor(1_000);
   await join(rohan);
   await expect(heading(rohan, "You’re in!")).toBeVisible();
@@ -681,7 +686,7 @@ test("without a connection, the question about removing someone stays, and can b
 });
 
 test("TEST-83: every new page fits at every width, also with long names", async ({ as }) => {
-  test.setTimeout(40_000);
+  test.slow();
   const [meera, priya] = [await as("Meera"), await as("Priya")];
   const long = `V${"enkatasubramanian".repeat(3)}`.slice(0, settings.signUp.maxNameLength);
   const place = { ...tripAt(0).place, name: "https://maps.example/".padEnd(settings.text.maxPlaceName, "a") };

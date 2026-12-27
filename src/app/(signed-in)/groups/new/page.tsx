@@ -29,7 +29,7 @@ export default async function NewGroupPage({ searchParams }: PageProps<"/groups/
     <div className="mx-auto max-w-xl py-8 sm:py-12">
       <h1 className="text-3xl font-bold tracking-tight">Create a ride</h1>
       <p className="mt-2 mb-6 text-muted">
-        Others going your way can join until {timeBeforeDeparture} before you leave.
+        Others going your way can join until {timeBeforeDeparture} before you leave. When you’re ready, book a cab or an auto in any app.
       </p>
       <FormCard>
         <GroupForm key={user.id} userId={user.id} trip={draft} now={now.getTime()}>

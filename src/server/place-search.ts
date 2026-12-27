@@ -2,7 +2,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { z } from "zod";
 import { env } from "@/env";
 import type { Suggestion } from "@/rules/place-search";
-import { distanceKm, placeInput } from "@/rules/places";
+import { distanceKm, isOnCampus, placeInput } from "@/rules/places";
 import { settings } from "@/settings";
 import { reasonOf } from "./reason-of";
 
@@ -27,9 +27,10 @@ const geoapifyAnswer = z.object({ results: z.array(geoapifyPlace) });
 
 /**
  * The places that match the text, the best ones first, or nothing if the place search is not
- * available. This is the only file that asks the service, Geoapify, which uses data from
- * OpenStreetMap. Another service only has to give the same answer (DEC-15), and to be named in
- * place-list.tsx instead.
+ * available. Places that nobody could choose are left out. If none is left, "isByCampus" says whether
+ * something was found right by campus, as for "electronic city". This is the only file that asks the
+ * service, Geoapify, which uses data from OpenStreetMap. Another service only has to give the same
+ * answer (DEC-15), and to be named in place-list.tsx instead.
  *
  * How the question is asked matters, so it is asked in three ways at once. One answer is enough.
  * - "search" finds the airport for "airport", but it needs whole words.
@@ -39,13 +40,16 @@ const geoapifyAnswer = z.object({ results: z.array(geoapifyPlace) });
  *   that is a suburb of Chennai, and nothing else. So it is also asked for "amenity" only, which means
  *   everything that has a name of its own, such as the station.
  */
-export async function searchPlaces(typed: string): Promise<Suggestion[] | null> {
+export async function searchPlaces(typed: string) {
   const ask = askWithin(4_000, typed);
   const questions = [ask("search"), ask("autocomplete"), ask("autocomplete", { type: "amenity" })];
   const tooLate = Promise.any(questions).then(aLittleMoreTime);
   const answers = await Promise.all(questions.map((question) => Promise.race([question, tooLate]).catch(report)));
   if (answers.every((answer) => !answer)) return null;
-  return toSuggestions(answers.flatMap((answer) => answer ?? []));
+  const found = answers.flatMap((answer) => answer ?? []);
+  const places = toSuggestions(found);
+  const isByCampus = places.length === 0 && found.some(({ lat, lon }) => isOnCampus({ latitude: lat, longitude: lon }));
+  return { places, isByCampus };
 }
 
 /** Once there is an answer, nobody should wait long for the others, which only add to it. */

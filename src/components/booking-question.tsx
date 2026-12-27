@@ -79,10 +79,13 @@ export function BookingQuestion({
           ))}
         </div>
       </fieldset>
-      {/* It keeps its room, so that the buttons do not move when someone chooses. */}
+      {/* It keeps its room, so that the buttons do not move when someone chooses. The element around the text is always
+          there, or a screen reader would miss it. */}
       {waiting && (
-        <p role="status" className={`mt-4 ${closesRequests ? "" : "invisible"}`}>
-          {waiting} asked to join. Once booking starts, they can’t join any more, and they’ll be notified.
+        <p role="status" className="mt-4">
+          <span className={closesRequests ? "" : "invisible"}>
+            {waiting} asked to join. Once booking starts, they can’t join any more, and they’ll be notified.
+          </span>
         </p>
       )}
     </Question>

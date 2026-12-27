@@ -9,6 +9,7 @@ export async function expectToFit(page: Page) {
   expect(content, "nothing sticks out sideways").toBeLessThanOrEqual(screen);
   expect(await overlapping(page), "nothing lies on top of something else").toEqual([]);
   expect(await cutOff(page), "every hint in a field can be read to its end").toEqual([]);
+  expect(await silent(page), "a screen reader notices every message that arrives later").toEqual([]);
   // The header has the least room of all. A second line would make the button higher.
   for (const signOut of await page.getByRole("button", { name: "Sign out" }).all()) {
     expect((await signOut.boundingBox())!.height, "the button in the header has one line").toBe(44);
@@ -35,6 +36,15 @@ function cutOff(page: Page) {
       return field.clientWidth > 0 && pen.measureText(field.placeholder).width > room ? field.placeholder : [];
     });
   });
+}
+
+/** The lines for later messages that are hidden while they are empty. A screen reader misses what arrives in them. */
+function silent(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("[role=status]")]
+      .filter((line) => !line.checkVisibility({ visibilityProperty: true }) && !line.closest("details:not([open])"))
+      .map((line) => line.outerHTML),
+  );
 }
 
 /** Texts, icons, and controls that lie on top of each other, so that nobody can read them. */

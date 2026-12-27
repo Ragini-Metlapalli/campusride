@@ -42,7 +42,7 @@ export function createGroup(studentId: string, { requestsToWithdraw = 0, leaving
     const locked = await lockGroups(tx, leaving.map(({ id }) => id));
     const isRecent = and(eq(groups.startedBy, studentId), gt(groups.createdAt, sql`now() - interval '1 day'`));
     if ((await tx.$count(groups, isRecent)) >= maxNewPerDay) {
-      throw new Refusal(429, `You can create up to ${maxNewPerDay} rides a day. Join one, or try again tomorrow.`);
+      throw new Refusal(429, `You can create up to ${maxNewPerDay} rides in 24 hours. Join one, or try again later.`);
     }
     // Part of a link that students share, so it is short and has only letters and digits.
     const id = randomBytes(8).toString("hex");

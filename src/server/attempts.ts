@@ -10,8 +10,8 @@ type Limit = { window: number; max: number };
  * says in how many seconds the next one is possible. A key can have several limits, for example
  * one for a minute and one for a day. Each attempt is saved once, and counts towards all of them.
  *
- * Better Auth can count by itself, but starts again only after a whole window without any
- * attempt. Students on campus share one network address, so that would lock them out although
+ * Better Auth can count by itself, but starts again only after a whole window in which it let
+ * nobody through. Students on campus share one network address, so that would lock them out although
  * they are below the limit.
  */
 export async function countAttempt(key: string, limit: Limit | Limit[]) {

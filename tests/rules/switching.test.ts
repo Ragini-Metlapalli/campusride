@@ -152,7 +152,20 @@ test("TEST-49: an organiser reads who takes over their ride, or that it will be 
   const [ride, target] = [await groupOf(["Priya", "Rohan", "Meera"]), await create("Vikram", { minutesLater: 30 })];
   const question = async () => (await join("Priya", target, { leaving: [] }).catch((reason) => reason)).message;
   expect(await question()).toMatch(/^You’ll join this one, and Rohan Mehta will take over your current ride \(/);
+  // While she is still booking, there are no details to share yet.
+  await book("Priya", ride, "booking");
+  expect(await question()).toMatch(/\)\. Booking for your current ride has already started\. Do you still want to switch\?$/);
+  await book("Priya", ride, "booked");
+  expect(await question()).toMatch(
+    /\)\. Your current ride is already booked\. Share the booking details with Rohan Mehta before you switch\. Do you still want to switch\?$/,
+  );
+  await book("Priya", ride, "not_booked");
   for (const name of ["Rohan", "Meera"]) await leave(name, ride);
+  await book("Priya", ride, "booking");
+  expect(await question()).toMatch(
+    /because nobody else is in it\. If a cab or an auto is already booked, cancel that booking as well\. Do you still want to switch\?$/,
+  );
+  await book("Priya", ride, "not_booked");
   expect(await question()).toMatch(/^Your current ride .+ will be cancelled, because nobody else is in it\. Do you still want to switch\?$/);
 });
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { ActionButton, ActionMessage, Actions } from "@/components/action-button";
+import { Announcement } from "@/components/announcement";
 import { buttonStyles } from "@/components/button-styles";
 import { ChangeNotice } from "@/components/change-notice";
 import { GroupCard } from "@/components/group-card";
@@ -14,7 +15,7 @@ import { Seats } from "@/components/seats";
 import { YourGroups } from "@/components/your-groups";
 import { env } from "@/env";
 import { noSeatForNow } from "@/messages";
-import { bookingLabels, closingTime, rupees, shareOf, timeBeforeDeparture, whenNumbersShow } from "@/rules/groups";
+import { bookingLabels, closingTime, rupees, seatsText, shareOf, timeBeforeDeparture, whenNumbersShow } from "@/rules/groups";
 import { bookingPath, cancelPath, changePath, groupPath, leavePath, removePath, SEARCH_PATH, switchPath } from "@/rules/paths";
 import { formatDay, formatLongDay, formatMoment, formatTime, inSentence, nightOf } from "@/rules/time";
 import { draftOf, withTrip } from "@/rules/trip-address";
@@ -38,9 +39,9 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
   // Nobody gets in here any more, unless they have asked and still wait for an answer.
   const isOver = hasNoChance(group) || (!group.isAccepting && !isWaiting(group));
   const needsAnother = !group.isMember && (isOver || hasLeft(group)) && group.yourGroups.length === 0;
-  // After joining, this is what a screen reader reads out, and where the keyboard goes on.
+  // After joining, this is where the keyboard goes on.
   const nextStep = (
-    <div aria-live="polite" tabIndex={-1} className="not-has-[h2,p,button,a,[role=alert]:not(:empty)]:hidden">
+    <div tabIndex={-1} className="not-has-[h2,p,button,a,[role=alert]:not(:empty)]:hidden">
       <NextStep group={group} now={now} />
     </div>
   );
@@ -50,6 +51,7 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
   return (
     <div className="grid gap-4 py-6 sm:py-10">
       <KeepFresh />
+      <Announcement>{newsFor(group)}</Announcement>
       <div className="flex min-h-11 items-center justify-between gap-4">
         <h1 className="min-w-0 text-2xl font-bold tracking-tight text-balance wrap-anywhere sm:text-3xl">
           Ride to {endsOf(group).to}
@@ -121,6 +123,25 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
   );
 }
 
+/**
+ * What a screen reader says when it changes: where this user stands, or what is new for someone who can still join or
+ * ask. With a full stop after each part, so that it pauses between them.
+ */
+function newsFor(group: GroupView) {
+  const step = stepOf(group);
+  const parts = [step?.title, isWaiting(group) ? waitingText(group) : step?.text];
+  if (!step && couldGetIn(group)) {
+    if (group.yourRequest?.state === "withdrawn") parts.push("Request cancelled");
+    parts.push(seatsText(group.seatsLeft));
+    // Whoever takes the last seat shows their phone number at once.
+    if (group.seatsLeft === 1 && canEnter(group)) parts.push(whatOthersSee(group));
+  }
+  return parts
+    .filter((part) => part !== undefined)
+    .map((part) => part.replace(/[^.!?]$/, "$&."))
+    .join(" ");
+}
+
 function Card({ title, children }: { title?: string; children?: ReactNode }) {
   return (
     <section className="rounded-2xl border border-line bg-white p-5 wrap-anywhere">
@@ -164,7 +185,7 @@ function NextStep({ group, now }: { group: GroupView; now: Date }) {
                 Switch to this ride
               </Link>
               {/* Below the button, so that it does not move when this appears. */}
-              <div className="mt-3 has-[p:empty]:hidden">
+              <div className="mt-3 has-[p:empty]:sr-only">
                 <ChangeNotice details={detailsOf(group)} />
               </div>
             </>
@@ -186,10 +207,7 @@ function NextStep({ group, now }: { group: GroupView; now: Date }) {
         <div className="grid gap-4 not-has-[>:not(:empty)]:-mb-3">
           {isWaiting(group) && (
             <p>
-              {group.isFull
-                ? `This ride is full right now. If a seat opens up, ${group.organiser} can still accept you.`
-                : `We’ll let you know as soon as ${group.organiser} replies.`}{" "}
-              {requestEnds}
+              {waitingText(group)} {requestEnds}
             </p>
           )}
           {/* Both buttons are always part of the card, also when they are not offered. So what one of them has to
@@ -228,6 +246,11 @@ function NextStep({ group, now }: { group: GroupView; now: Date }) {
     </Card>
   );
 }
+
+const waitingText = ({ isFull, organiser }: GroupView) =>
+  isFull
+    ? `This ride is full right now. If a seat opens up, ${organiser} can still accept you.`
+    : `You’ll see ${organiser}’s reply here and in your notifications.`;
 
 /** Small, it stands next to the title, and on a phone it is only the symbol. */
 function ShareButton({ group, style, isSmall = false }: { group: GroupView; style: string; isSmall?: boolean }) {
@@ -293,9 +316,13 @@ function memberStep(group: GroupView) {
       ? { title: "You manage this ride now", text: `Update the status if it’s already booked, or once you’ve booked it. ${meet}` }
       : { title: "You’re booking this ride", text: `Update the status once it’s booked. ${meet}` };
   }
-  if (isFull) return { title: "Your ride is full", text: meet };
-  if (!isAccepting) return { title: "Leaving soon", text: `You leave in less than ${timeBeforeDeparture}. ${meet}` };
-  if (!isOrganiser(group)) return { title: "You’re in!", text: "We’ll let you know when someone else joins." };
+  // Nothing is booked yet, so everyone has to know whose turn it is.
+  const book = isOrganiser(group)
+    ? "Book a cab or an auto in any app, and update the booking status below."
+    : `${organiser} manages the booking. ${meet}`;
+  if (isFull) return { title: "Your ride is full", text: book };
+  if (!isAccepting) return { title: "Leaving soon", text: `You leave in less than ${timeBeforeDeparture}. ${book}` };
+  if (!isOrganiser(group)) return { title: "You’re in!", text: "When someone else joins, you’ll see it here and in your notifications." };
   // Whoever created the ride knows that they are in. Someone who has taken it over reads that.
   return {
     title: group.hasTakenOver ? "You manage this ride now" : "Others can join your ride",
@@ -394,7 +421,7 @@ function Requests({ group: { requests, joining, isFull, isAccepting } }: { group
     if (!isAccepting) return null;
     return (
       <Card title="Requests to join">
-        <p className="text-muted">No requests yet. We’ll let you know when someone wants to join.</p>
+        <p className="text-muted">No requests yet. You’ll see new ones here and in your notifications.</p>
       </Card>
     );
   }
@@ -443,7 +470,7 @@ function Requests({ group: { requests, joining, isFull, isAccepting } }: { group
           </li>
         ))}
       </ul>
-      <p role="status" className="mt-4 empty:hidden">
+      <p role="status" className="mt-4 empty:sr-only">
         {isFull && requests.some(({ state }) => state === "waiting") && noSeatForNow}
       </p>
     </Card>
@@ -478,7 +505,7 @@ function People({ group }: { group: GroupView }) {
           <span className="font-semibold">{group.organiser}</span>
           {others > 0 && ` and ${others} ${others === 1 ? "other" : "others"}`}
         </p>
-        {canEnter(group) && others > 0 && <p className="mt-1 text-muted">You’ll see their names once you’re in.</p>}
+        {canEnter(group) && others > 0 && <p className="mt-1 text-muted">You’ll see everyone’s name once you’re in.</p>}
       </Card>
     );
   }

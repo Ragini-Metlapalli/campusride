@@ -1,5 +1,6 @@
 import { getIP } from "better-auth/api";
 import { searchText } from "@/rules/place-search";
+import { byCampus } from "@/rules/places";
 import { formatDuration, minute } from "@/rules/time";
 import { refuse, userRoute } from "@/server/api-route";
 import { countAttempt } from "@/server/attempts";
@@ -26,9 +27,10 @@ export const GET = userRoute(async (request, user) => {
     return refuse(429, `Too many searches right now. Try again in ${time}, or set the pin on the map.`);
   }
 
-  const places = await searchPlaces(text.data);
-  if (!places) return refuse(503, "Search isn’t working right now, but you can still set the pin on the map.");
-  return Response.json({ places }, { headers: { "cache-control": "private, max-age=300" } });
+  const found = await searchPlaces(text.data);
+  if (!found) return refuse(503, "Search isn’t working right now, but you can still set the pin on the map.");
+  const { places, isByCampus } = found;
+  return Response.json({ places, message: isByCampus ? byCampus : undefined }, { headers: { "cache-control": "private, max-age=300" } });
 });
 
 /** Counts the search. If there have been too many, it returns the seconds until the next one is possible. */

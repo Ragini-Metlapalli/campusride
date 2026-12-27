@@ -12,7 +12,7 @@ export function OfflineNotice() {
     <div role="status" className="sticky top-0 z-30 h-0">
       {useOffline() && (
         <p className="animate-late bg-ink px-4 py-1 text-center text-xs font-medium text-white sm:text-sm">
-          You’re offline. We’ll update when you’re back.
+          You’re offline. Check your connection.
         </p>
       )}
     </div>

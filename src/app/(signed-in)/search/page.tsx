@@ -68,7 +68,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const startOwn = isInTime && (
     <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-field p-5">
       <p>
-        <span className="block font-semibold">{close.length + other.length === 0 ? "Need another time?" : "None of these work for you?"}</span>
+        <span className="block font-semibold">{close.length + other.length > 1 ? "None of these work for you?" : "Need another time?"}</span>
         <span className="text-muted">Create your own, and others can join you.</span>
       </p>
       <Link href={withTrip(NEW_GROUP_PATH, draftOf(wanted))} className={buttonStyles.quiet}>
@@ -102,7 +102,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {/* Someone who already has a ride can switch to another group, or to one of their own (REQ-9). */}
       {close.length + other.length === 0 && yours.length > 0 ? (
         <>
-          <p className="mt-8 text-muted">No other rides are going your way right now.</p>
+          <h1 className="mt-8 text-muted">No other rides are going your way right now.</h1>
           {startOwn}
         </>
       ) : close.length + other.length === 0 ? (
@@ -113,7 +113,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             {close.length + other.length === 1 ? "1 ride" : `${close.length + other.length} rides`} going your way
           </h1>
           <Results title="Close to your time" groups={close} wanted={wanted} now={now}>
-            Nothing close to your time yet. These leave more than {settings.search.closeMatchHours} hours earlier or later.
+            {yours.length > 0 ? "No other rides" : "Nothing"} within {settings.search.closeMatchHours} hours of your time yet.
           </Results>
           <Results title="Other times" groups={other} wanted={wanted} now={now} />
           {startOwn}

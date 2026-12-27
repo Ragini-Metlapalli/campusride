@@ -181,7 +181,7 @@ test("someone who has another ride by now still reads that the ride was cancelle
 
 for (const [index, width] of [320, 360, 1280].entries()) {
   test(`at ${width} pixels, tapping the same spot again and again does nothing that nobody wanted`, async ({ as }) => {
-    test.setTimeout(30_000);
+    test.slow();
     const priya = await as("Priya");
     await priya.setViewportSize({ width, height: 740 });
     const id = await createGroup(person("Meera").id, { ...tripAt((40 + index) * day), seats: 4 });
@@ -216,7 +216,7 @@ for (const [index, width] of [320, 360, 1280].entries()) {
 }
 
 test("at every width, the way back in is not where someone has just pressed Leave", async ({ as }) => {
-  test.setTimeout(40_000);
+  test.slow();
   const priya = await as("Priya");
   for (const [index, joining] of (["open", "approval"] as const).entries()) {
     const trip = tripAt((45 + index * 2) * day);
@@ -282,14 +282,14 @@ test("whoever comes back too late reads why, right where the button was, and it 
     await end(id);
     await button(priya, "Join again").click();
     const message = priya.getByText(/^(This ride just filled up|Too late to join\. Booking has just started)\.$/);
-    await expect(priya.getByText(why)).toBeVisible();
+    await expect(priya.getByText(why, { exact: true })).toBeVisible();
     await expect(message).toBeVisible();
     expect(Math.abs((await top(message)) - place)).toBeLessThan(60);
     await nextUpdate(priya, groupPath(id));
     await expect(message).toBeVisible();
     // After loading the page again, there is no empty box in its place.
     await priya.reload();
-    await expect(priya.getByText(why)).toBeVisible();
+    await expect(priya.getByText(why, { exact: true })).toBeVisible();
     await expect(message).toHaveCount(0);
     expect(await main(priya).locator("section").evaluateAll((all) => all.filter((each) => each.clientHeight > 0 && !each.textContent?.trim()).length)).toBe(0);
   }

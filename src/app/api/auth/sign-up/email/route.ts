@@ -21,6 +21,6 @@ export const POST = apiRoute(async (request) => {
 
   const { code } = await response.json();
   return code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
-    ? refuse(409, "There’s already an account with this email. Please sign in instead.")
+    ? refuse(409, "There’s already an account with this email. Sign in instead, or use a different email.")
     : refuse(500, serverProblem);
 });

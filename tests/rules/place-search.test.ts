@@ -110,6 +110,20 @@ test("a word that the service takes for a suburb far away also finds the station
   expect((await placesIn(await search("majestic"))).map(({ name }: { name: string }) => name)).toEqual([station.name, suburb.name]);
 });
 
+test("a place right by campus is left out, and if there is nothing else, the answer says why", async () => {
+  const byCampus = { name: "Electronic City", lat: 12.8452, lon: 77.6602, city: "Bengaluru" };
+  provider.mockImplementation(async () => answerWith(byCampus));
+  expect(await (await search("electronic city")).json()).toEqual({
+    places: [],
+    message: "That’s right by campus. Choose a place more than 2 km away.",
+  });
+  provider.mockImplementation(async () => answerWith(byCampus, station));
+  const both = await (await search("electronic city")).json();
+  expect(both).toEqual({ places: [expect.objectContaining({ name: "Mysuru Junction" })] });
+  provider.mockImplementation(async () => answerWith());
+  expect(await (await search("electronic city")).json()).toEqual({ places: [] });
+});
+
 test.each(["search", "autocomplete", "named"])("when only %s answers, its places are shown, and the log says what failed", async (kind) => {
   provider.mockImplementation(async (address) => (kindOf(address) === kind ? answerWith(station) : new Response("", { status: 401 })));
   expect(await placesIn(await search("mysuru"))).toMatchObject([{ name: "Mysuru Junction" }]);

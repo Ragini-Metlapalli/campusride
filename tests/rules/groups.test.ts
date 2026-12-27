@@ -112,7 +112,7 @@ test("TEST-98: one student can start ten groups in a day, also when many request
   const { done, refused } = await atOnce(Array.from({ length: 14 }, (_, day) => () => start("Rohan", day)));
   expect(done).toHaveLength(10);
   expect(refused).toHaveLength(4);
-  const limit = { status: 429, message: "You can create up to 10 rides a day. Join one, or try again tomorrow." };
+  const limit = { status: 429, message: "You can create up to 10 rides in 24 hours. Join one, or try again later." };
   for (const reason of refused) expect(reason).toMatchObject(limit);
   expect(await db.$count(groups)).toBe(10);
 

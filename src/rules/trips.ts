@@ -111,7 +111,7 @@ export function reasonsFor(group: Trip, wanted: Trip) {
   const isFromCampus = group.direction === "from_campus";
   return {
     time,
-    place: away(distanceKm(group.place, wanted.place), isFromCampus ? "where you’re going" : "your pickup"),
+    place: away(distanceKm(group.place, wanted.place), isFromCampus ? "where you’re going" : "where you’re starting"),
   };
 }
 

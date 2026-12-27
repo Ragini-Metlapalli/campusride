@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { findCommonPlaces } from "@/rules/common-places";
 import { NEW_GROUP_PATH } from "@/rules/paths";
 import type { Suggestion } from "@/rules/place-search";
-import { distanceKm, isOnCampus, type Point } from "@/rules/places";
+import { byCampus, distanceKm, isOnCampus, type Point } from "@/rules/places";
 import { editPath, withTrip } from "@/rules/trip-address";
 import { db } from "@/server/db";
 import { groups } from "@/server/db/schema";
@@ -316,6 +316,13 @@ test("Enter during a search does not lead away from the places that are about to
   expect((await chosenPlace(page))?.name).toBe(mysuru.name);
 });
 
+test("a place right by campus is not offered, and the list says why", async ({ page }) => {
+  await page.route("**/api/places?*", (route) => route.fulfill({ json: { places: [], message: byCampus } }));
+  await placeField(page).pressSequentially("electronic city");
+  await expect(page.getByText("That’s right by campus. Choose a place more than 2 km away.").first()).toBeVisible();
+  await expect(page.getByText("We couldn’t find that.")).toHaveCount(0);
+});
+
 test("changing the text after choosing makes the choice invalid", async ({ page }) => {
   await answerSearches(page, () => []);
   await choosePlace(page, "airport", airport);
@@ -517,8 +524,15 @@ test.describe("on a phone", () => {
     expect(await chosenPlace(page)).toEqual(start);
 
     await pinOf(page, airport).scrollIntoViewIfNeeded();
+    // After a swipe, a page goes on for a moment, and more slowly towards the end.
+    await expect
+      .poll(async () => {
+        const earlier = await scrolled();
+        await page.waitForTimeout(200);
+        return (await scrolled()) - earlier;
+      })
+      .toBe(0);
     const [before, pin] = [await scrolled(), (await pinOf(page, airport).boundingBox())!];
-    // Downwards, because the page is at its end and could only scroll up.
     await swipe(page, pin.x + 22, pin.y + 20, 60, 70);
     await expectPlace(page, airport, shifted(start, 60, 70));
     expect(await scrolled()).toBe(before);

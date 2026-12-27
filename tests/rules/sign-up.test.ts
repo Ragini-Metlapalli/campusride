@@ -103,7 +103,7 @@ test("TEST-96: an email that is taken is refused, and the account behind it stay
 
   const response = await sendSignUp({ name: "Someone Else", email: priya.email.toUpperCase(), password: "my-own-password" });
   expect(response.status).toBe(409);
-  expect((await response.json()).message).toBe("There’s already an account with this email. Please sign in instead.");
+  expect((await response.json()).message).toBe("There’s already an account with this email. Sign in instead, or use a different email.");
   expect(response.headers.getSetCookie()).toEqual([]);
 
   expect(await accountOf(priya.email)).toEqual(before);

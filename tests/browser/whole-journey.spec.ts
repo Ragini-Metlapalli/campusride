@@ -76,6 +76,7 @@ test("TEST-97: from the landing page to a full ride, and what is left of it afte
   await test.step("she starts a group for three, meets at a gate, and mistypes the fare first", async () => {
     await ashasPage.getByRole("link", { name: "Create a ride" }).click();
     await expect(ashasPage.getByRole("main").getByText("Yesvantpur Junction")).toBeVisible();
+    await expect(ashasPage.getByText(/When you’re ready, book a cab or an auto in any app\.$/)).toBeVisible();
     await ashasPage.getByRole("button", { name: "Change" }).click();
     await clickMap(ashasPage, "IIIT Bangalore", 60, 30);
     await ashasPage.getByRole("button", { name: "Done" }).click();

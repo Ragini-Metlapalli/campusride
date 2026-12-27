@@ -64,9 +64,16 @@ test.describe("from an address of its own", () => {
     }
     await page.goto("/sign-in");
     await signIn(page, priya);
-    await expect(page.getByText(/^Too many attempts\. Please try again in [1-5]?\d seconds\.$/)).toBeVisible();
+    await expect(page.getByText(/^Too many attempts\. Please try again in (1 second|[1-5]?\d seconds)\.$/)).toBeVisible();
     await expect(page).toHaveURL("/sign-in");
   });
+});
+
+test("someone who has to wait for one second does not read “1 seconds”", async ({ page }) => {
+  await page.route("**/api/auth/sign-in/email", (route) => route.fulfill({ status: 429, headers: { "x-retry-after": "1" }, json: {} }));
+  await page.goto("/sign-in");
+  await signIn(page, priya);
+  await expect(page.getByText("Too many attempts. Please try again in 1 second.", { exact: true })).toBeVisible();
 });
 
 test("TEST-3: a page opened while signed out appears after signing in", async ({ page }) => {

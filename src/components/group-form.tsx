@@ -168,7 +168,7 @@ export function GroupForm({ userId, trip, now, children }: { userId: string; tri
           <p ref={showAll}>
             {refusal.message}{" "}
             {refusal.yourGroups?.map((id) => (
-              <Link key={id} href={groupPath(id)} className="inline-block py-2 text-ink underline underline-offset-4">
+              <Link key={id} href={groupPath(id)} className="mr-4 inline-block py-2 text-ink underline underline-offset-4">
                 View your ride
               </Link>
             ))}

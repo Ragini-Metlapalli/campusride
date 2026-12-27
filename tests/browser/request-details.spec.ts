@@ -58,7 +58,7 @@ test.describe("a student who waits for an answer", () => {
     await expect(rohan.getByRole("heading", { name: "Request sent" })).toBeVisible();
     await expect(priya.getByRole("heading", { name: "Your ride is full" })).toBeVisible();
     // Someone else is in it, and Rohan cannot just join to see who.
-    await expect(rohan.getByText("see their names")).toHaveCount(0);
+    await expect(rohan.getByText("see everyone’s name")).toHaveCount(0);
     for (const page of [rohan, priya]) await expect(page.getByText(/Still need a ride|Other rides for this trip/)).toHaveCount(0);
   });
 
@@ -107,7 +107,12 @@ test("in a cab with free seats that leaves soon, nobody reads that all seats are
   await leavesSoon(lateCab);
   const meera = await as("Meera");
   await meera.goto(groupPath(lateCab));
-  await expect(meera.getByText("You leave in less than an hour. Get in touch, and agree on where to meet.")).toBeVisible();
+  await expect(meera.getByText("You leave in less than an hour. Arjun Menon manages the booking. Get in touch, and agree on where to meet.")).toBeVisible();
+  // The one who manages the ride reads that it is their turn.
+  await leavesSoon("demo-airport-early-evening");
+  const divya = await as("Divya");
+  await divya.goto(groupPath("demo-airport-early-evening"));
+  await expect(divya.getByText("You leave in less than an hour. Book a cab or an auto in any app, and update the booking status below.")).toBeVisible();
 });
 
 test("before joining, a student reads how many are in, and that the others will see their name", async ({ as }) => {
@@ -198,11 +203,11 @@ test("whoever already has a ride for the trip reads what an open cab would cost 
   await openResults(rohan, { departure: { date: dateIn(1), time: "07:00" } });
   await expect(row(rohan, "2:00 pm")).toContainText("Your share: about ₹450");
   await expect(rohan.getByText("You already have a ride for this trip.")).toHaveCount(0);
-  // On the page of a group with two people in it, he is not told to join to see their names either.
+  // On the page of a group with two people in it, he is not told to join to see everyone’s name either.
   await rohan.goto(groupPath("demo-airport-early-evening"));
   await expect(rohan.getByText("You already have a ride for this trip.")).toBeVisible();
   await expect(rohan.getByText("Your share: about ₹700")).toBeVisible();
-  await expect(rohan.getByText("see their names")).toHaveCount(0);
+  await expect(rohan.getByText("see everyone’s name")).toHaveCount(0);
   // A cab whose organiser decides is another matter. They cannot even ask there.
   const id = await createGroup(person("Meera").id, { ...tripAt(40 * day), joining: "approval", seats: 4, fare: 900 });
   await createGroup(person("Rohan").id, { ...tripAt(40 * day), seats: 4 });

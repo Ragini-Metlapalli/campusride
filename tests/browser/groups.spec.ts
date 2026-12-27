@@ -298,6 +298,7 @@ test("TEST-95: a link to a group that is full or finished says so, and offers a 
   await join(priya);
   const rohan = await as("Rohan");
   await expect(priya.getByRole("heading", { name: "Your ride is full" })).toBeVisible();
+  await expect(priya.getByText("Vikram Singh manages the booking. Get in touch, and agree on where to meet.", { exact: true })).toBeVisible();
 
   await rohan.goto(lastSeat);
   await expect(rohan.getByRole("heading", { name: "This ride is full" })).toBeVisible();
@@ -420,12 +421,29 @@ test("results stay when the time of the search comes, and a later cab can still 
   await createGroup(person("Meera").id, { ...tripAt(3 * hour), place, seats: 4 });
   await priya.reload();
   await expect(priya.getByRole("heading", { name: "1 ride going your way" })).toBeVisible();
-  await expect(priya.getByText("None of these work for you?")).toHaveCount(0);
+  await expect(priya.getByText("Nothing within 3 hours of your time yet.")).toBeVisible();
+  await expect(priya.getByText(/None of these work for you|Need another time/)).toHaveCount(0);
 
   // When there cannot be any more, the form says what is wrong.
   await openResults(priya, { place, departure: toIndianTime(new Date(Date.now() - 9 * hour)) });
   await expect(priya.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
   await expect(priya.getByText("That time has already passed. Choose a later one.")).toBeInViewport({ ratio: 1 });
+});
+
+test("with a single ride in the results, nobody reads about several", async ({ as }) => {
+  const priya = await as("Priya");
+  await openResults(priya, { direction: "to_campus", departure: { date: dateIn(4), time: "15:00" } });
+  await expect(priya.getByRole("heading", { name: "1 ride going your way" })).toBeVisible();
+  await expect(priya.getByText("Need another time?")).toBeVisible();
+  await expect(priya.getByText("None of these work for you?")).toHaveCount(0);
+});
+
+test("whoever already has a ride close to their time does not read that there is none", async ({ as }) => {
+  await joinGroup(person("Priya").id, "demo-airport-early-evening");
+  const priya = await as("Priya");
+  await openResults(priya, { departure: { date: dateIn(1), time: "16:00" } });
+  await expect(priya.getByText("You already have a ride for this trip.")).toBeVisible();
+  await expect(priya.getByText("No other rides within 3 hours of your time yet.", { exact: true })).toBeVisible();
 });
 
 test("a search for a trip within the next hour explains why no group can be started", async ({ as }) => {
@@ -479,6 +497,8 @@ test("TEST-14, TEST-82 and TEST-90: a new group that the server refuses gets a m
 
   // The form itself refuses what it can already see.
   await priya.goto(withTrip(NEW_GROUP_PATH, tripTomorrow({ departure: toIndianTime(new Date(Date.now() + hour / 2)) })));
+  // The fare from before comes back first. Someone who types in the same moment would add to it.
+  await expect(priya.getByLabel("Total fare")).toHaveValue("1500");
   await priya.getByLabel("Total fare").fill("a lot");
   await priya.getByRole("button", { name: "Create ride" }).click();
   await expect(priya.getByText("That’s too soon for others to join. Choose a time more than an hour from now.")).toBeVisible();
@@ -507,7 +527,8 @@ test("someone who already has a ride is not told that there is none, and can sti
   const meera = await as("Meera");
   await openResults(meera, { place: findCommonPlaces("yesvantpur")[0]!, departure: { date: dateIn(1), time: "07:30" } });
   await expect(meera.getByText("You already have a ride for this trip.")).toBeVisible();
-  await expect(meera.getByText("No other rides are going your way right now.")).toBeVisible();
+  // It is the heading of this page, for those who go from heading to heading.
+  await expect(meera.getByRole("heading", { level: 1, name: "No other rides are going your way right now." })).toBeVisible();
   await expect(meera.getByText("No open rides for this trip yet")).toBeHidden();
   await expect(meera.getByRole("link", { name: "Create a ride" })).toBeVisible();
 });
