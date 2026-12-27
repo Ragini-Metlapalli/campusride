@@ -28,7 +28,7 @@ Someone could take the last seat of a group, read the numbers, and leave. An org
 
 ### ISSUE-10: Phone numbers are not checked
 
-Checking them by SMS costs money, so a student can enter a wrong number.
+This concerns the copy of the site for real students ([phase 5](IMPLEMENTATION_PLAN.md#phase-5-ready-for-real-students)), where students enter their own number. Checking it by SMS costs money, so the number can be wrong. On the demo site, all numbers are made up, and nobody can change them.
 
 ### ISSUE-11: Dummy accounts are shared
 
@@ -39,7 +39,7 @@ Everyone who has the passwords uses the same accounts, including the administrat
 - **Vercel**, which hosts the site: the free plan is for personal, non-commercial use.
 - **Neon**, which hosts the database: on the free plan, the database goes to sleep after 5 idle minutes, so the first page after a break is slower. The plan includes about 400 hours awake a month.
 - **Geoapify**, the place search: the free plan answers 3,000 questions a day and 5 a second. Each search in the app asks three. The limit for a second does not seem to be strict: on 26 December 2026, six students searched at the same moment, and all of them got an answer.
-- **OpenFreeMap**, the map: there is no guarantee that it is always available. If the map does not load, places can still be chosen from the suggestions.
+- **OpenFreeMap**, the map: there is no guarantee that it is always available. If the map does not load, places can still be chosen from the suggestions. But for a ride from campus that meets at another spot, such as a gate, the page then only says how far away that is, and not on which side of the campus.
 
 ### ISSUE-15: Nothing for trips within the next hour
 
@@ -71,11 +71,11 @@ Before every page, `src/proxy.ts` checks whether the user is signed in. Vercel r
 
 ### ISSUE-23: The demo runs out of upcoming groups
 
-The groups of the start state are planned from the moment of the reset. For the airport, there is a late cab on every night of the next three weeks. All other groups leave within four days. After that, `npm run demo:live reset` has to run again. It also deletes the accounts that users created.
+The groups of the start state are planned from the moment of the reset. For the airport, there is a late cab on every night of the next three weeks. All other groups leave within four days. After that, `npm run demo:live reset` has to run again. It also deletes the accounts that users created. Whoever signs in with a deleted account reads "Incorrect email or password", as after a wrong password. The owner decided on 27 December 2026 to leave it at that.
 
-### ISSUE-24: Searches may appear in the log of the hosting service
+### ISSUE-24: Searches probably appear in the log of the hosting service for an hour
 
-The trip is part of the address of a search, so that Back, reloading, and links work. CampusRide itself stores nothing about it (REQ-3). Vercel, which hosts the site, may keep requested addresses in its log for a while. This has not been checked yet.
+The trip is part of the address of a search, so that Back, reloading, and links work. What someone types into the place field is part of an address as well, because the browser sends it to `/api/places?text=…`. CampusRide itself stores nothing about either (REQ-3). Checked on 27 December 2026: on Vercel, which hosts the site, the records that its command-line tool shows only have the path, such as `/search`. But its [documentation](https://vercel.com/docs/logs/runtime) lists the rest of the address, the "Search Params", among the details of a request on its website, where nobody has looked yet. The free plan keeps this log for an hour, and only the project owner can open it.
 
 ### ISSUE-25: Who takes over can change while an organiser reads the question
 
@@ -84,6 +84,34 @@ Before an organiser leaves, the page names the member who will take over. If tha
 ### ISSUE-26: Old notifications and removed trips follow a group that is changed later
 
 Once everyone else has left or was removed, an organiser can change the time and the places again (REQ-11). Whoever was in the group before then reads the new time and place in their old notifications, and in My trips if they were removed. The app only saves which group a notification is about, not what it looked like at that time.
+
+### ISSUE-27: Misuse cannot be reported yet
+
+Reports, the pages for an administrator, and suspending a student belong to [phase 5](IMPLEMENTATION_PLAN.md#phase-5-ready-for-real-students), which is not built. Until then, an administrator can only do what a student can, and also sees the names of the members in every group. Nobody can stop someone else's group or block an account. The only remedy is the demo data script, which deletes all accounts that users have created.
+
+### ISSUE-28: On a slow connection, some taps seem to do nothing at first
+
+On the page of a ride, after a tap on a line under "Manage your ride", on "Switch to this ride", or on another ride, the old page stays until the next one has arrived. Nothing says that it is loading. Opening a ride from the results or from My trips does show "Loading…". To see it, open a ride of your own, limit the connection in the developer tools of the browser, and tap "Edit this ride". On the live site, the next page took less than a second on 27 December 2026.
+
+### ISSUE-29: Someone who was signed out meanwhile has to find the way to the sign-in page
+
+If a session ends while a form or a question is open, for example because the demo data was reset, pressing its button only says "You're signed out. Please sign in and try again.", without a link. Every link in the navigation then leads to the sign-in page. What was entered in the form is still there for someone who signs in to the same account again. After a reset, that only helps with the dummy accounts, because all others are deleted. Pages that update themselves lead there without any help.
+
+### ISSUE-30: What a screen reader does not say
+
+Checked on 27 December 2026 with Orca 42 and Firefox 148 (TEST-104 and TEST-105). While someone in a ride has its page open, a new request to join appears without being read out, and so does a student who joins or leaves while seats are still free. They are in the lists, and counted at the bell. After creating a ride, switching, or leaving, only the title of the page that opens is read out, such as "Ride to Mysuru Palace". What has happened, such as "You left this ride", stands on that page, but is not read out by itself. One thing is read out too often: whoever has cancelled a request hears "Request cancelled." again with every later change of the free seats, as long as the page stays open. With Chrome instead of Firefox, this version of Orca is silent when a password field or a field with suggestions is reached. That also happens on a plain test page without any code of CampusRide. Other screen readers, such as NVDA, VoiceOver, and TalkBack, have not been tried.
+
+### ISSUE-31: The exact end of a ride to campus is only given as a distance
+
+An organiser can let a ride to campus end at a gate or a hostel (REQ-3). The page of the group shows a map of the pickup, but none of the end. Everyone else only reads "950 m from campus", for example, and has to ask where that is.
+
+### ISSUE-32: With a mouse, the pin stops at the zoom buttons
+
+Someone who drags the pin with a mouse over the zoom buttons of the map loses it there. It follows again as soon as the mouse is back over the map. If they let go on the buttons, the pin stays where it stopped, and that is the place that counts. A finger does not lose the pin. To see it, choose a place, and drag its pin to the upper right corner of the map.
+
+### ISSUE-33: The preview of a shared ride may only say "Sign in"
+
+Many apps show a small preview below a link. To see a ride, someone has to sign in, and the program that makes the preview cannot do that. When the live site was asked like this on 27 December 2026, it answered with the sign-in page, so the preview would say "Sign in · CampusRide", with one sentence about CampusRide. The message above the link does say where the ride goes, and when. To see it, share a ride on WhatsApp. What WhatsApp really shows has not been checked.
 
 ## Resolved
 

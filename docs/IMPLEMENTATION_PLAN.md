@@ -9,7 +9,7 @@ This document sets out the agreed implementation phases, with their dependencies
 - A task is **Not started**, **In progress**, **Implemented, not verified**, **Done**, or **Blocked**. A blocked task waits for a decision that is not approved yet, and so do the tasks that need it. A phase can finish without a blocked task and its tests if nothing else needs them.
 - Under **Tests**, "its part of" is used for tests that cover several phases. Each phase runs the part that belongs to it.
 - From phase 2 on, each phase also records its scenes for the demo video. The plan for the video is not part of this repository.
-- If time runs short, phase 6 can follow phase 4 directly, with the dummy accounts. Phase 5 is needed before real students use the app.
+- Phase 6 follows phase 4 directly, with the dummy accounts, because time is short. Phase 5 comes after it, and is needed before real students use the app.
 
 ## Phase 1: Foundation and sign-in
 
@@ -47,15 +47,13 @@ This document sets out the agreed implementation phases, with their dependencies
 | TASK-10 | Rules as plain functions in `src/rules/`: distance, same journey, ordering of results, and whether a group has closed or finished at a given time | REQ-4, REQ-8, REQ-12 | Done |
 | TASK-11 | Tables for groups and memberships, locked transactions (DEC-18), and the database rules (DEC-19), which were proven on Neon first | REQ-8 | Done |
 | TASK-12 | Trip form and search results | REQ-3, REQ-4 | Done |
-| TASK-13 | Create and join open groups, with one group per journey. The form asks for the joining type only from phase 3 on, which brings approval-based groups. Someone who is already in a group for the journey is refused, with a link to it, until swapping is built in phase 4 | REQ-5, REQ-6, REQ-8 | Done |
+| TASK-13 | Create and join open groups, with one group per journey. The form asks for the joining type only from phase 3 on, which brings approval-based groups. Until phase 4 brought swapping, someone who was already in a group for the journey was refused, with a link to it | REQ-5, REQ-6, REQ-8 | Done |
 | TASK-14 | Group page: seats, members, fare, phone numbers, and WhatsApp chat. Closing and finishing by the clock | REQ-12, REQ-14, REQ-16, REQ-20 | Done |
 | TASK-15 | The My trips page | REQ-18 | Done |
 | TASK-16 | Button for sharing a group on WhatsApp | REQ-15 | Done |
 | TASK-17 | Demo start state: groups that dummy students have already created and joined (`scripts/demo-groups.ts`). Later phases add their own part, such as waiting requests in phase 3 | REQ-23 | Done |
 
 **Tests:** TEST-13 to TEST-21, TEST-23 to TEST-27, TEST-37 to TEST-40, TEST-48, TEST-67, TEST-71 to TEST-74, TEST-82, TEST-89, TEST-90, TEST-98; its part of TEST-12, TEST-22, TEST-66, TEST-77, TEST-83, TEST-87, TEST-88, TEST-95, TEST-97
-
-**Before it goes online:** the live site needs `GEOAPIFY_API_KEY` in Vercel's settings. Without it, the deployment stops, and the site stays as it was. After the deployment, `npm run demo:live reset` has to add the groups of the demo. It also deletes the accounts that users created, and signs everyone out.
 
 **Main risks:** place search quality around the campus, which led to the list of common places, and the database rule for one group per journey, which works on Neon.
 
@@ -113,16 +111,16 @@ This document sets out the agreed implementation phases, with their dependencies
 
 **Goal:** the app is ready to hand in and to show.
 
-**Depends on:** phase 5, or phase 4 if time runs short.
+**Depends on:** phase 4. When phase 5 is built, everything is checked again.
 
 | ID | Task | Requirements | Status |
 |---|---|---|---|
-| TASK-29 | Run every test of the finished phases again, and try the whole journey in a phone's browser | All | Not started |
-| TASK-30 | Go through every page for wording, empty states, and errors | REQ-21 | Not started |
-| TASK-31 | README for people who are new to the project: what it is, how to try it, how to run it | | Not started |
+| TASK-29 | Run every test of the finished phases again, and try the whole journey in a phone's browser | All | In progress: every test has run again, also in Firefox and in WebKit, the engine of Safari, and the whole journey works on the live site. The journey on real phones (TEST-84) remains |
+| TASK-30 | Go through every page for wording, empty states, and errors | REQ-21 | Done |
+| TASK-31 | README for people who are new to the project: what it is, how to try it, how to run it | | Done |
 | TASK-32 | Record the final demo video | | Not started |
 
-**Tests:** TEST-84, and every test of the finished phases again
+**Tests:** TEST-84, TEST-104 to TEST-111, and every test of the finished phases again
 
 **Main risk:** problems that only appear on phones.
 

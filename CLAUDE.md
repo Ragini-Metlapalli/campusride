@@ -13,6 +13,7 @@ CampusRide is a college-focused cab-pooling application.
 
 - Prefer simple, readable, maintainable implementations.
 - Reuse before adding. Look for code, configuration, or text that already does the job, and extend it. Keep each rule, constant, type, and piece of shared logic in one place that every part of the app uses, so that the parts stay connected and cannot drift apart.
+- `docs/DEVELOPMENT.md` describes how to add a page, an API route, a button, a form, or a table. Follow it, and update it when that changes.
 - Do not invent APIs, dependencies, commands, or capabilities. Check them against the project, its documentation, or the available tools.
 - Do not introduce libraries, services, dependencies, or complex architecture without first explaining why they are needed.
 - Explain important technical decisions and their trade-offs in straightforward language.

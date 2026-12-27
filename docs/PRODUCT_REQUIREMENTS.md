@@ -2,7 +2,7 @@
 
 This document defines what CampusRide should do and for whom: the product problem, users, features, user journeys, business rules, acceptance criteria, and the scope of the MVP (minimum viable product), which is the first version. The reasons for important choices are in [DECISIONS.md](DECISIONS.md).
 
-Everything here is approved by the project owner unless it is marked **Proposed**. A proposed part is not built until the decision it links to is approved.
+Everything here is approved by the project owner unless it is marked **Proposed**. A proposed part is not built until the decision it links to is approved. Not everything is built yet: reports and the rights of an administrator (REQ-19), suspending a student (REQ-1), the copy for real students (REQ-1 and REQ-2), and travel periods (REQ-22) are still missing. The [implementation plan](IMPLEMENTATION_PLAN.md) shows the progress.
 
 ## Problem
 
@@ -93,7 +93,7 @@ These values are starting points. The rest of this document refers to them by na
 
 ## Requirements
 
-Each statement is an acceptance criterion that can be checked by using the product.
+Each statement is an acceptance criterion that can be checked by using the product, once it is built.
 
 ### REQ-1: Signing in
 
@@ -118,7 +118,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - The student picks "from campus" or "to campus", and enters the place at the other end, a date, and a time.
 - Typing shows suggestions. The most common places, such as the airport and the stations, appear at once ([DEC-22](DECISIONS.md#dec-22-a-built-in-list-of-common-places)). Choosing a suggestion puts a pin on a map. The pin can be dragged, and its final position is what counts.
 - The campus end of a trip is the campus. Someone who starts a group can move the spot where it meets within the campus area, for example to a gate or a hostel. A search always counts from the centre of the campus ([DEC-24](DECISIONS.md#dec-24-only-an-organiser-chooses-the-exact-spot-on-campus)). An info button explains this. The place at the other end must be outside the campus area.
-- If place search is unavailable, the student can place the pin by hand and name the place.
+- If place search is unavailable, the student can place the pin by hand and name the place. If it only finds places in the campus area, the page says that they are too close.
 - The place has to be chosen from the suggestions or set with the pin. Typed text alone is not enough. The place cannot be further away than the limit for the furthest place.
 - The date and time have to exist, be in the future, and not be beyond the furthest departure. This also applies to a search.
 - The form asks for a meeting point, not a home address.
@@ -190,6 +190,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - If booking has started, the app warns the student before they leave.
 - When the organiser leaves, the member who joined first takes over. The confirmation says who that is, and the new organiser and the members are told.
 - If the organiser is the only member, leaving cancels the group.
+- If leaving means more by now than what the student has read, because booking has started, or because they have become the organiser or the last member, nothing happens yet. The app asks again ([DEC-25](DECISIONS.md#dec-25-every-step-that-others-notice-has-a-page-of-its-own)).
 - If the ride was marked as booked, it goes back to "Booking in progress" when the organiser leaves, until the new organiser confirms it. The group stays closed.
 
 ### REQ-11: Changing, removing, and cancelling
@@ -200,6 +201,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Seats and fare can change until departure. Seats stay within the group size, and cannot go below the number of members.
 - The organiser can remove another member until departure. That member is told, and their seat is free at once. An organiser cannot remove themselves. They leave instead (REQ-10).
 - The organiser can cancel the group until departure, after confirming. It leaves the results at once, everyone in it or waiting is told, and they are free to join another group.
+- If someone has joined whose name the organiser has not read before cancelling, nothing happens yet. The app names everyone who would lose their seat, and asks again.
 
 ### REQ-12: Closing and finishing
 
@@ -211,7 +213,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 
 - The booking is "Not booked yet", "Booking in progress", or "Booked". Only the organiser changes this, in either direction, because a booking can fall through. As long as nobody else is in the group, the app does not offer to start it.
 - Starting the booking closes the group: nobody new can join, waiting requests are closed and those students are told, and members can see each other's numbers. The page says all of this first. Going back to "Not booked yet" reopens the group, if its closing time has not passed.
-- A full group stays "Not booked yet" until the organiser changes it.
+- A full group stays "Not booked yet" until the organiser changes it. As long as it does, and somebody else is in it, the page tells the organiser to book in any app, and the other members who manages the booking. The same goes for a group that is about to leave.
 - The group shows two labels: seats, such as "3 of 4 seats taken", which the app counts, and the booking, which the organiser sets.
 
 ### REQ-14: Phone numbers and WhatsApp chat
@@ -280,6 +282,7 @@ Each statement is an acceptance criterion that can be checked by using the produ
 - Forms do not offer what cannot be chosen, such as past dates. The server checks everything again, by its own clock, because time passes while a form is open and the clock of a device can be wrong.
 - Pages that are loading or have nothing to show say so.
 - Every page works in a phone's browser as well as on a computer.
+- The results, the page of a group, My trips, and the notifications bring themselves up to date every ten seconds while someone is looking at them. Nothing flickers or jumps. Without a connection, the page stays as it is, says so, and catches up afterwards ([DEC-23](DECISIONS.md#dec-23-open-pages-update-themselves)).
 
 ### REQ-22: Travel periods
 

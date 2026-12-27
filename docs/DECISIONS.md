@@ -215,6 +215,9 @@ This document records important product and technical decisions: the alternative
 | A group that takes nobody new | "New people can't join" for those who are in it. Everyone else reads the reason, such as "This ride is full" | "Nobody else can join" |
 | Phone numbers of a settled group | "Call or message each other". Before joining, everyone also reads who will see their number, and when | |
 | Swapping | "Switch to this ride" | |
+| Approving and rejecting a request | "Accept" and "Decline" | |
+| Withdrawing a request | "Cancel request". The organiser then reads "Cancelled" | |
+| Open and approval-based groups | "Anyone" and "People I accept" can join | |
 
 - **Trade-off:** the documents and the site use different words for the same thing. The documents need exact terms, and a student should not have to learn any.
 - **Affects:** every page and notification
@@ -233,13 +236,13 @@ This document records important product and technical decisions: the alternative
 | Database access | Drizzle, with the `pg` driver | Typed, and close enough to SQL for locks and database rules | Prisma: friendlier, but more distance from the locking |
 | Sign-in | Better Auth | A tested library instead of our own code. Sessions are in our database, so a suspended student is cut off at once | Auth.js, which is now part of Better Auth |
 | Styling | Tailwind CSS 4 | One set of colours and sizes for all pages, written next to what it styles. Next.js supports it directly | CSS Modules: no extra package, but a separate style file for every component. A component library: ready-made parts, but heavier, and harder to give a look of its own |
-| Place search | [Geoapify](https://www.geoapify.com/pricing/), called from the server | Free for 3,000 questions a day, no credit card needed, and results may be stored | Google Places: probably better coverage, but its [terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) forbid other maps and limit storing coordinates to 30 days, and matching needs stored coordinates. Photon: needs no key, but gives no guarantee that it is available. It is the fallback |
+| Place search | [Geoapify](https://www.geoapify.com/pricing/), called from the server | Free for 3,000 questions a day, no credit card needed, and results may be stored | Google Places: probably better coverage, but its [terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) forbid other maps and limit storing coordinates to 30 days, and matching needs stored coordinates. Photon: needs no key, but gives no guarantee that it is available. If the place search is down, students use the built-in list and the pin on the map instead ([DEC-22](#dec-22-a-built-in-list-of-common-places)) |
 | Map | MapLibre with [OpenFreeMap](https://openfreemap.org/) | Free, and needs no key | Google Maps: needs a billing account |
 | Hosting | [Vercel Hobby](https://vercel.com/docs/plans/hobby), with functions in Singapore | Free address, and a deployment for every push to the main branch | Render: its free service [sleeps after 15 idle minutes](https://render.com/docs/free) |
 | Tests | Vitest with a real PostgreSQL in Docker, and Playwright | Simultaneous actions can only be tested against a real database | Mocked tests, which would miss those bugs |
 
-- **How the parts fit together:** API routes check the input, who is signed in, and whether they may do this. They call services, with one function per action. Rules such as matching are plain functions that do not use the database or the network. Place search sits behind one interface, so the provider can be replaced without changing the matching. How the service is asked matters: Geoapify has one way to search for the beginning of a name and one for whole words, and it may decide by itself what kind of place is meant. For "majestic", it chose a suburb of Chennai and gave no other answer. So the app asks both ways, and a third time only for places with a name of their own, all at the same moment. It sorts the answers by distance, with important places counting as closer. In a trial with 32 typical searches on 26 December 2026, the right place was first in 27 cases, and among the five suggestions in 31. With the beginning of the name alone, it was first in 19, and among them in 22.
-- **Each job has one place in the code:** one function confirms a student in a group, whether by joining, approval, or creating. One ends a membership, whether by leaving, removal, or suspension. One closes a group, whether cancelled or disabled. One answers "may this student do this?" One settings file holds the limits.
+- **How the parts fit together:** API routes check who is signed in and what was sent. They call services, with one function per action. A service first locks what it needs, and only then checks whether this person may do it ([DEC-18](#dec-18-every-membership-change-is-one-locked-transaction)). Rules such as matching are plain functions that do not use the database or the network. Place search sits behind one interface, so the provider can be replaced without changing the matching. How the service is asked matters: Geoapify has one way to search for the beginning of a name and one for whole words, and it may decide by itself what kind of place is meant. For "majestic", it chose a suburb of Chennai and gave no other answer. So the app asks both ways, and a third time only for places with a name of their own, all at the same moment. It sorts the answers by distance, with important places counting as closer. In a trial with 32 typical searches on 26 December 2026, the right place was first in 27 cases, and among the five suggestions in 31. With the beginning of the name alone, it was first in 19, and among them in 22.
+- **Each job has one place in the code:** one function confirms a student in a group, whether by joining, approval, or creating. One ends a membership, whether by leaving, removal, or suspension. One closes a group, whether cancelled or disabled. One decides what the page of a group shows of the people in it (`visibleTo`), and the list of notifications has a rule of its own for names. One lets only the organiser change a group (`lockOwnGroup`), and one lets only the organiser answer a request (`lockRequest`). One settings file holds the limits.
 - **Affects:** everything
 
 ### DEC-18: Every membership change is one locked transaction
@@ -258,14 +261,14 @@ This document records important product and technical decisions: the alternative
 | Reject, withdraw | The student who asked, then the group | The student's latest request is still waiting and has not expired |
 | Leave, remove | The member, then the group | They are still a member, and the group is active and has not departed. Someone who leaves has read what it does: whether a booking has started, and whether someone takes over or the group ends. An organiser cannot remove themselves |
 | Change date, time, places, seats, or fare | The organiser, then the group | The group is active and has not reached its closing time, nobody else is in it or waiting, the new details follow the rules for a new group, and the group would not be for the same journey as another group or request of the organiser. For the seats and the fare, it is enough that the group is active and has not departed, and that the seats stay within the group size and not below the number of members |
-| Change booking, cancel, disable | The group | The group is active and has not departed. An organiser who cancels has read the names of everyone who would lose their seat |
-| Suspend | The student, then each of their groups | The student is not suspended, and is not the administrator doing it |
-| Lift a suspension | The student | The student is suspended |
+| Change booking, cancel, and from phase 5 on, disable | The group | The group is active and has not departed. An organiser who cancels has read the names of everyone who would lose their seat |
+| Suspend (phase 5) | The student, then each of their groups | The student is not suspended, and is not the administrator doing it |
+| Lift a suspension (phase 5) | The student | The student is suspended |
 
 - **Details that matter:**
-  - The person's permission and suspension are checked again after locking.
+  - Whether the person may do this is checked only after locking, on the locked data. In phase 5, the check for a suspension is added there.
   - Several groups are always locked in the same order.
-  - Closing a group, starting a booking, and automatic withdrawal can touch other students' requests. They change a request only if it is still waiting, and only a request that really changed produces a notification.
+  - Closing a group and starting a booking end requests of students who are not locked. Automatic withdrawal ends requests of the confirmed student in groups that are not locked. They change a request only if it is still waiting, and only a request that really changed produces a notification.
   - The locks are `FOR NO KEY UPDATE`. The stronger `FOR UPDATE` led to a deadlock in a test on a temporary database: two actions waited for each other, because saving a notification also needs the member's row. If the database still reports a deadlock, the action is tried once more.
 - **Affects:** REQ-5 to REQ-13, REQ-17, REQ-19
 
@@ -280,7 +283,7 @@ This document records important product and technical decisions: the alternative
   - Memberships in departed groups are marked as finished before the student is confirmed elsewhere, or changes their group, so that this rule ignores them. The mark changes nothing else.
   - More members than seats are refused by a trigger, which is a function that the database runs after each new membership and after each change to the number of seats. It locks the group before it counts.
   - The exclusion rule and the trigger are in the migration `drizzle/0002_membership_rules.sql`, because Drizzle cannot describe them in `schema.ts`. The other rules are in `schema.ts`.
-  - The code compares the circles exactly as PostgreSQL does, including the millimetre that it allows for rounding. An earlier version compared distances instead, and disagreed with the database about 1 of 200,000 random pairs. A student would have seen an error instead of a clear message.
+  - The code compares the circles exactly as PostgreSQL does, including the millimetre that it allows for rounding. An earlier version compared distances instead, and disagreed with the database about 1 of 200,000 random pairs. If the code lets something through that the database refuses, a student sees an error instead of a clear message.
   - The circles use web-map coordinates with the radius adjusted for latitude, and the code uses the same formula. A flat map centred on the campus was wrong for 38,000 of 300,000 test pairs across India. The adjusted circles were right for all of them.
 - **Affects:** REQ-8
 

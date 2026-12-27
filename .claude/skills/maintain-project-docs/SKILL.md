@@ -25,6 +25,7 @@ The files in `docs/` are what everyone, including a future Claude session, relie
 | `TEST_PLAN.md` | Test scenarios, expected results, edge cases, actual results |
 | `KNOWN_ISSUES.md` | Unresolved bugs, limitations, risks, and pending decisions |
 | `LEARNINGS.md` | Mistakes, corrections, and surprises worth remembering, with what to do differently |
+| `DEVELOPMENT.md` | How to add something to the code, such as a page, an API route, a form, or a table |
 
 Write the detail once, in the file that owns it, and link to it from anywhere else. When one event touches several files, split it by ownership:
 
